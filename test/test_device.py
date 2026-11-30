@@ -14,7 +14,7 @@
 # limitations under the License.
 ################################################################################
 
-"""Tests for implementations of the :class:`katsdpsigproc.accel.AbstractDevice` interface."""
+"""Tests for implementations of the :class:`katsdpsigproc.abc.AbstractDevice` interface."""
 
 from katsdpsigproc.abc import AbstractContext
 
