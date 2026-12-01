@@ -377,6 +377,7 @@ class TestDeviceArray:
             # OpenCL
             actual_raw = ary.buffer.data
         assert actual_raw is raw
+        assert ary.raw is raw
 
 
 class TestPinnedAMD(TestDeviceArray):

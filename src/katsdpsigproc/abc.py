@@ -227,6 +227,13 @@ class AbstractContext(ABC, Generic[_B, _RB, _RS, _D, _P, _Q, _TQ]):
         """Allocate shared virtual memory."""
 
     @abstractmethod
+    def get_raw(self, buffer: _B) -> _RB:
+        """Get the underlying storage from a buffer.
+
+        `buffer` must have been returned by :meth:`allocate`.
+        """
+
+    @abstractmethod
     def create_command_queue(self, profile: bool = False) -> "AbstractCommandQueue":
         """Create a new command queue associated with this context.
 

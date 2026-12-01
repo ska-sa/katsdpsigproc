@@ -520,6 +520,11 @@ class DeviceArray:
             ans.append(ans[-1] * self.padded_shape[i])
         return tuple(reversed(ans))
 
+    @property
+    def raw(self) -> Any:
+        """Return the underlying storage."""
+        return self.context.get_raw(self.buffer)
+
     def _copyable(self, ary: np.ndarray) -> bool:
         """Whether `ary` can be copied to/from this array directly."""
         return (
@@ -962,6 +967,8 @@ class SVMArray(HostArray, DeviceArray):
             padded_shape = shape
         assert len(padded_shape) == len(shape)
         assert np.all(np.greater_equal(padded_shape, shape))
+        if raw is None:
+            raw = context.allocate_svm_raw(int(np.prod(padded_shape)) * np.dtype(dtype).itemsize)
         owner = context.allocate_svm(padded_shape, dtype, raw=raw)
         if shape:
             index = tuple([slice(0, x) for x in shape])
@@ -969,6 +976,7 @@ class SVMArray(HostArray, DeviceArray):
         else:
             obj = owner.view(SVMArray)
         obj._owner = owner
+        obj._raw = raw
         obj.padded_shape = padded_shape
         obj.context = context
         return obj
@@ -980,6 +988,10 @@ class SVMArray(HostArray, DeviceArray):
     @property
     def buffer(self) -> np.ndarray:
         return self._owner  # type: ignore
+
+    @property
+    def raw(self) -> Any:
+        return self._raw
 
     def _copyable(self, ary: np.ndarray) -> bool:
         """Whether `ary` can be copied to/from this array directly."""
