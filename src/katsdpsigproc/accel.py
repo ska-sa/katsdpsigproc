@@ -991,7 +991,7 @@ class SVMArray(HostArray, DeviceArray):
 
     @property
     def raw(self) -> Any:
-        return self._raw
+        return self._raw  # type: ignore
 
     def _copyable(self, ary: np.ndarray) -> bool:
         """Whether `ary` can be copied to/from this array directly."""
