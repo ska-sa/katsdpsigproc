@@ -384,6 +384,9 @@ class Context(
     ) -> np.ndarray:
         raise NotImplementedError("PyOpenCL does not support OpenCL Shared Virtual Memory")
 
+    def get_raw(self, buffer: pyopencl.array.Array) -> pyopencl.Buffer:
+        return buffer.data
+
     def create_command_queue(self, profile: bool = False) -> "CommandQueue":
         return CommandQueue(self, profile=profile)
 

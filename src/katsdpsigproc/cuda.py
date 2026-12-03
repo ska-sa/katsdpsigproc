@@ -55,6 +55,18 @@ _D = TypeVar("_D", bound="Device")
 _AnyBuffer = Union[pycuda.gpuarray.GPUArray, np.ndarray]
 
 
+def _get_device_pointer(buffer: _AnyBuffer) -> int:
+    """Retrieve the device pointer from either a GPUArray or a managed memory allocation."""
+    if isinstance(buffer, pycuda.gpuarray.GPUArray):
+        return int(buffer.gpudata)
+    else:
+        # Follow the chain of numpy base pointers until we find the original
+        # allocation.
+        while not hasattr(buffer, "get_device_pointer"):
+            buffer = buffer.base
+        return buffer.get_device_pointer()  # type: ignore
+
+
 class Program(AbstractProgram["Kernel"]):
     def __init__(self, pycuda_module: pycuda.driver.Module) -> None:
         self._pycuda_program = pycuda_module
@@ -225,11 +237,11 @@ class Context(
     ) -> np.ndarray:
         with self:
             if raw is None:
-                return pycuda.driver.managed_empty(
-                    shape, dtype, mem_flags=pycuda.driver.mem_attach_flags.GLOBAL
-                )
-            else:
-                return raw.get_array(shape, dtype)
+                raw = self.allocate_svm_raw(int(np.prod(shape)) * np.dtype(dtype).itemsize)
+            return raw.get_array(shape, dtype)
+
+    def get_raw(self, buffer: pycuda.gpuarray.GPUArray) -> pycuda.driver.DeviceAllocation:
+        return buffer.gpudata
 
     def create_command_queue(self, profile: bool = False) -> "CommandQueue":
         return CommandQueue(self, profile=profile)
@@ -284,14 +296,6 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
             if blocking:
                 self._pycuda_stream.synchronize()
 
-    @staticmethod
-    def _get_device_pointer(buffer: _AnyBuffer) -> int:
-        """Retrieve the device pointer from either a GPUArray or a managed memory allocation."""
-        if isinstance(buffer, pycuda.gpuarray.GPUArray):
-            return int(buffer.gpudata)
-        else:
-            return buffer.base.get_device_pointer()  # type: ignore
-
     def enqueue_copy_buffer_rect(
         self,
         src_buffer: _AnyBuffer,
@@ -308,8 +312,8 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
             assert len(shape) > 0 and len(shape) <= 3
             if len(shape) == 1:
                 pycuda.driver.memcpy_dtod_async(
-                    self._get_device_pointer(dest_buffer) + dest_origin,
-                    self._get_device_pointer(src_buffer) + src_origin,
+                    _get_device_pointer(dest_buffer) + dest_origin,
+                    _get_device_pointer(src_buffer) + src_origin,
                     shape[0],
                     self._pycuda_stream,
                 )
@@ -319,9 +323,9 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
                 else:
                     copy = pycuda.driver.Memcpy2D()
                 copy.src_pitch = src_strides[1]
-                copy.set_src_device(self._get_device_pointer(src_buffer) + src_origin)
+                copy.set_src_device(_get_device_pointer(src_buffer) + src_origin)
                 copy.dst_pitch = dest_strides[1]
-                copy.set_dst_device(self._get_device_pointer(dest_buffer) + dest_origin)
+                copy.set_dst_device(_get_device_pointer(dest_buffer) + dest_origin)
                 copy.width_in_bytes = shape[0]
                 copy.height = shape[1]
                 if len(shape) >= 3:
@@ -358,7 +362,7 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
             if len(shape) == 1:
                 pycuda.driver.memcpy_dtoh_async(
                     data[data_origin : data_origin + shape[0]],
-                    self._get_device_pointer(buffer) + buffer_origin,
+                    _get_device_pointer(buffer) + buffer_origin,
                     self._pycuda_stream,
                 )
             else:
@@ -367,7 +371,7 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
                 else:
                     copy = pycuda.driver.Memcpy2D()
                 copy.src_pitch = buffer_strides[1]
-                copy.set_src_device(self._get_device_pointer(buffer) + buffer_origin)
+                copy.set_src_device(_get_device_pointer(buffer) + buffer_origin)
                 copy.dst_pitch = data_strides[1]
                 copy.set_dst_host(data[data_origin:])
                 copy.width_in_bytes = shape[0]
@@ -400,7 +404,7 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
             data = self._byte_buffer(data)
             if len(shape) == 1:
                 pycuda.driver.memcpy_htod_async(
-                    self._get_device_pointer(buffer) + buffer_origin,
+                    _get_device_pointer(buffer) + buffer_origin,
                     data[data_origin : data_origin + shape[0]],
                     self._pycuda_stream,
                 )
@@ -412,7 +416,7 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
                 copy.src_pitch = data_strides[1]
                 copy.set_src_host(data[data_origin:])
                 copy.dst_pitch = buffer_strides[1]
-                copy.set_dst_device(self._get_device_pointer(buffer) + buffer_origin)
+                copy.set_dst_device(_get_device_pointer(buffer) + buffer_origin)
                 copy.width_in_bytes = shape[0]
                 copy.height = shape[1]
                 if len(shape) >= 3:
@@ -437,7 +441,7 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
             else:
                 # managed memory
                 pycuda.driver.memset_d8_async(
-                    buffer.base.get_device_pointer(),  # type: ignore
+                    _get_device_pointer(buffer),
                     0,
                     buffer.size * buffer.dtype.itemsize,
                     stream=self._pycuda_stream,
