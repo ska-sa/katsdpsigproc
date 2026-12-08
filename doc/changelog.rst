@@ -1,6 +1,13 @@
 Changelog
 =========
 
+.. rubric:: 1.11.0a1
+
+- Add :attr:`.DeviceArray.raw`.
+- Add :attr:`.AbstractDevice.cache_size`.
+- Include ``<limits.h>`` in :file:`port.mako` so that CUDA code can access
+  :c:macro:`INT_MIN` and :c:macro:`INT_MAX`.
+
 .. rubric:: 1.10.0
 
 - Support numpy 2.x.
