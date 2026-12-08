@@ -395,6 +395,8 @@ class HostArray(np.ndarray):
         efficient copies to and from this context.
     """
 
+    _owner: Optional[np.ndarray]
+
     def __new__(
         cls,
         shape: Tuple[int, ...],
@@ -449,7 +451,7 @@ class HostArray(np.ndarray):
     def __array_finalize__(self, obj: Optional[np.ndarray]) -> None:
         if obj is not None:
             # View casting or created from a template: we cannot vouch for it.
-            self._owner: Optional[np.ndarray] = None
+            self._owner = None
             if isinstance(obj, HostArray):
                 self.padded_shape: Tuple[int, ...] = obj.padded_shape
             else:
