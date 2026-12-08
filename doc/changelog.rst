@@ -7,6 +7,9 @@ Changelog
 - Add :attr:`.AbstractDevice.cache_size`.
 - Include ``<limits.h>`` in :file:`port.mako` so that CUDA code can access
   :c:macro:`INT_MIN` and :c:macro:`INT_MAX`.
+- Switch from katversion to setuptools-scm.
+- Remove :const:`!katsdpsigproc.__version__` (which was never documented and is
+  not as easy to implement with setuptools-scm).
 
 .. rubric:: 1.10.0
 
