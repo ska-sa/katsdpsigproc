@@ -160,7 +160,7 @@ class TestJobQueue:
     @pytest.fixture(autouse=True)
     async def setup(self) -> None:
         self.jobs = resource.JobQueue()
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         self.finished: List[asyncio.Future[int]] = [loop.create_future() for i in range(5)]
         self.unfinished: List[asyncio.Future[int]] = [loop.create_future() for i in range(5)]
         for i, future in enumerate(self.finished):
