@@ -15,6 +15,9 @@ repos:
         pass_filenames: false
         additional_dependencies: [
           "numpy==1.26.4",
+          "pandas-stubs==2.3.3.260113",
           "pytest==9.2.0",
+          "scipy-stubs==1.15.3.0",
+          "types-appdirs==1.4.3.5",
           "types-decorator==5.2.0.20260712",
         ]
