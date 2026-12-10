@@ -63,7 +63,7 @@ def _get_device_pointer(buffer: _AnyBuffer) -> int:
         # Follow the chain of numpy base pointers until we find the original
         # allocation.
         while not hasattr(buffer, "get_device_pointer"):
-            buffer = buffer.base
+            buffer = buffer.base  # type: ignore
         return buffer.get_device_pointer()  # type: ignore
 
 
