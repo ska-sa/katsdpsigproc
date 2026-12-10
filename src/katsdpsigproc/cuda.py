@@ -67,6 +67,24 @@ def _get_device_pointer(buffer: _AnyBuffer) -> int:
         return buffer.get_device_pointer()  # type: ignore
 
 
+def _fix_arg(arg: Any) -> Any:
+    """Fix up kernel arguments for passing to pycuda."""
+    # Most arguments can pass through just fine, but SVMArray.buffer returns
+    # a view and pycuda only checks if arg.base is a ManagedAllocation, not
+    # arg.base.base. So we have to chase the chain of base pointers ourselves.
+    if isinstance(arg, np.ndarray):
+        root_array = arg
+        while isinstance(root_array.base, np.ndarray):
+            root_array = root_array.base
+        if isinstance(root_array.base, pycuda.driver.ManagedAllocation):
+            # If the base address is not the same, we can't simply pass
+            # through root_array in place of arg.
+            if arg.__array_interface__["data"][0] != root_array.__array_interface__["data"][0]:
+                raise RuntimeError("Cannot use an offset from an SVM array as kernel argument")
+            return root_array
+    return arg
+
+
 class Program(AbstractProgram["Kernel"]):
     def __init__(self, pycuda_module: pycuda.driver.Module) -> None:
         self._pycuda_program = pycuda_module
@@ -463,7 +481,10 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
             grid[i] = global_size[i] // local_size[i]
         with self.context:
             kernel._pycuda_kernel(
-                *args, block=tuple(block), grid=tuple(grid), stream=self._pycuda_stream
+                *(_fix_arg(arg) for arg in args),
+                block=tuple(block),
+                grid=tuple(grid),
+                stream=self._pycuda_stream,
             )
 
     def enqueue_marker(self) -> Event:

@@ -420,7 +420,7 @@ class TestSVMArray(TestDeviceArray):
         return context.allocate_svm_raw(n_bytes)
 
     def test_coherence(self, context: AbstractContext, command_queue: AbstractCommandQueue) -> None:
-        """Check that runtime correct transfers data between the host and device views."""
+        """Check that runtime correctly transfers data between the host and device views."""
         source = """\
             <%include file="/port.mako"/>
             KERNEL void triple(unsigned int *data)
@@ -431,6 +431,7 @@ class TestSVMArray(TestDeviceArray):
         kernel = program.get_kernel("triple")
         ary = SVMArray(context, (123,), np.uint32, (128,))
         ary[:] = np.arange(123, dtype=np.uint32)
+        print(type(ary.buffer))
         command_queue.enqueue_kernel(kernel, [ary.buffer], (128,), (64,))
         command_queue.finish()
         np.testing.assert_equal(np.arange(0, 369, step=3, dtype=np.uint32), ary)
