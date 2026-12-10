@@ -368,11 +368,7 @@ class TestDeviceArray:
         actual_raw = None
         try:
             # CUDA
-            if isinstance(ary, SVMArray):
-                actual_raw = ary.base.base  # type: ignore
-                raw = raw._wrapped
-            else:
-                actual_raw = ary.buffer.gpudata
+            actual_raw = ary.buffer.gpudata
         except AttributeError:
             # OpenCL
             actual_raw = ary.buffer.data
@@ -420,7 +416,7 @@ class TestSVMArray(TestDeviceArray):
         return context.allocate_svm_raw(n_bytes)
 
     def test_coherence(self, context: AbstractContext, command_queue: AbstractCommandQueue) -> None:
-        """Check that runtime correct transfers data between the host and device views."""
+        """Check that runtime correctly transfers data between the host and device views."""
         source = """\
             <%include file="/port.mako"/>
             KERNEL void triple(unsigned int *data)
@@ -431,9 +427,28 @@ class TestSVMArray(TestDeviceArray):
         kernel = program.get_kernel("triple")
         ary = SVMArray(context, (123,), np.uint32, (128,))
         ary[:] = np.arange(123, dtype=np.uint32)
+        print(type(ary.buffer))
         command_queue.enqueue_kernel(kernel, [ary.buffer], (128,), (64,))
         command_queue.finish()
         np.testing.assert_equal(np.arange(0, 369, step=3, dtype=np.uint32), ary)
+
+    # Override the base class test, which does not work for SVMArray
+    def test_raw(
+        self,
+        shape: Tuple[int, ...],
+        padded_shape: Tuple[int, ...],
+        context: AbstractContext,
+    ) -> None:
+        raw = self._allocate_raw(context, 2048)
+        ary = self.cls(
+            context=context,
+            shape=shape,
+            dtype=np.int32,
+            padded_shape=padded_shape,
+            raw=raw,
+        )
+        assert ary.raw is raw
+        assert ary.base.base is raw._wrapped  # type: ignore
 
 
 @pytest.mark.cuda_only
