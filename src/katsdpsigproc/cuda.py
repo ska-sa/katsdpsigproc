@@ -60,11 +60,14 @@ def _get_device_pointer(buffer: _AnyBuffer) -> int:
     if isinstance(buffer, pycuda.gpuarray.GPUArray):
         return int(buffer.gpudata)
     else:
-        # Follow the chain of numpy base pointers until we find the original
-        # allocation.
-        while not hasattr(buffer, "get_device_pointer"):
-            buffer = buffer.base
-        return buffer.get_device_pointer()  # type: ignore
+        # Verify that we have a numpy array ultimately based on a
+        # ManagedAllocation.
+        assert isinstance(buffer, np.ndarray)
+        root_array = buffer
+        while isinstance(root_array.base, np.ndarray):
+            root_array = root_array.base
+        assert isinstance(root_array.base, pycuda.driver.ManagedAllocation)
+        return buffer.__array_interface__["data"][0]
 
 
 def _fix_arg(arg: Any) -> Any:
