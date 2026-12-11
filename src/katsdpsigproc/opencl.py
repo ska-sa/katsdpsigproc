@@ -444,8 +444,10 @@ class CommandQueue(AbstractCommandQueue[pyopencl.array.Array, Context, Event, Ke
     ) -> None:
         if hasattr(data, "enqueue_read_buffer"):
             data.enqueue_read_buffer(self, buffer, blocking)
+        elif blocking:
+            buffer.get(queue=self._pyopencl_command_queue, ary=data)
         else:
-            buffer.get(ary=data, queue=self._pyopencl_command_queue, async_=not blocking)
+            buffer.get_async(queue=self._pyopencl_command_queue, ary=data)
 
     def enqueue_write_buffer(
         self, buffer: pyopencl.array.Array, data: Any, blocking: bool = True

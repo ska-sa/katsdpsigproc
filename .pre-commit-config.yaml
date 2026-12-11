@@ -1,20 +1,25 @@
 default_language_version:
-  python: python3.8
+  python: python3.10
 
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.12.1
+    rev: v0.17.5
     hooks:
       - id: ruff-check
       - id: ruff-format
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v0.780
+    rev: v2.4.1
     hooks:
       - id: mypy
         args: []
         pass_filenames: false
         additional_dependencies: [
-          "numpy==1.20.1",
-          "pytest==6.2.5",
-          "importlib_resources==5.12.0",
+          "llvmlite==0.50.0",
+          "numba==0.68.1",
+          "numpy==1.26.4",
+          "pandas-stubs==2.3.3.260113",
+          "pytest==9.2.0",
+          "scipy-stubs==1.15.3.0",
+          "types-appdirs==1.4.3.5",
+          "types-decorator==5.2.0.20260712",
         ]
