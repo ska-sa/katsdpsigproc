@@ -67,7 +67,7 @@ def _get_device_pointer(buffer: _AnyBuffer) -> int:
         while isinstance(root_array.base, np.ndarray):
             root_array = root_array.base
         assert isinstance(root_array.base, pycuda.driver.ManagedAllocation)
-        return buffer.__array_interface__["data"][0]
+        return buffer.ctypes.data
 
 
 def _fix_arg(arg: Any) -> Any:
@@ -82,7 +82,7 @@ def _fix_arg(arg: Any) -> Any:
         if isinstance(root_array.base, pycuda.driver.ManagedAllocation):
             # If the base address is not the same, we can't simply pass
             # through root_array in place of arg.
-            if arg.__array_interface__["data"][0] != root_array.__array_interface__["data"][0]:
+            if arg.ctypes.data != root_array.ctypes.data:
                 raise RuntimeError("Cannot use an offset from an SVM array as kernel argument")
             return root_array
     return arg
