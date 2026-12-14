@@ -957,6 +957,8 @@ class SVMArray(HostArray, DeviceArray):
         If specified, provides the backing memory
     """
 
+    _raw: Any
+
     def __new__(
         cls,
         context: AbstractContext,
@@ -993,7 +995,7 @@ class SVMArray(HostArray, DeviceArray):
 
     @property
     def raw(self) -> Any:
-        return self._raw  # type: ignore
+        return self._raw
 
     def _copyable(self, ary: np.ndarray) -> bool:
         """Whether `ary` can be copied to/from this array directly."""
