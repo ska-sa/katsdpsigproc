@@ -91,6 +91,9 @@ class TestHostArray:
         assert not self.cls.safe(sliced)
         assert not self.cls.safe(np.zeros(shape))
 
+    def test_attrs(self) -> None:
+        assert np.zeros(5).view(self.cls).padded_shape == (5,)
+
 
 class TestDeviceArray:
     cls: Type[DeviceArray] = DeviceArray

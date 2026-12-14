@@ -17,7 +17,7 @@
 """Tests for :mod:`katsdpsigproc.fft`."""
 
 import ctypes
-from typing import Any, Tuple
+from typing import Any, Tuple, Union
 
 import numpy as np
 
@@ -72,7 +72,7 @@ class TestFft:
         context: AbstractContext,
         command_queue: AbstractCommandQueue,
         shape: Tuple[int, ...],
-        dtype: DTypeLike,
+        dtype: Union[type[np.complexfloating], np.dtype[np.complexfloating]],
         padded_shape_src: Tuple[int, ...],
         padded_shape_dest: Tuple[int, ...],
     ):
@@ -103,7 +103,7 @@ class TestFft:
         context: AbstractContext,
         command_queue: AbstractCommandQueue,
         shape: Tuple[int, ...],
-        dtype: DTypeLike,
+        dtype: Union[type[np.complexfloating], np.dtype[np.complexfloating]],
         padded_shape_src: Tuple[int, ...],
         padded_shape_dest: Tuple[int, ...],
     ):
@@ -137,8 +137,8 @@ class TestFft:
         context: AbstractContext,
         command_queue: AbstractCommandQueue,
         shape: Tuple[int, ...],
-        dtype_src: DTypeLike,
-        dtype_dest: DTypeLike,
+        dtype_src: Union[type[np.floating], np.dtype[np.floating]],
+        dtype_dest: Union[type[np.complexfloating], np.dtype[np.complexfloating]],
         padded_shape_src: Tuple[int, ...],
         padded_shape_dest: Tuple[int, ...],
     ) -> None:
@@ -176,8 +176,8 @@ class TestFft:
         context: AbstractContext,
         command_queue: AbstractCommandQueue,
         shape: Tuple[int, ...],
-        dtype_src: DTypeLike,
-        dtype_dest: DTypeLike,
+        dtype_src: Union[type[np.complexfloating], np.dtype[np.complexfloating]],
+        dtype_dest: Union[type[np.floating], np.dtype[np.floating]],
         padded_shape_src: Tuple[int, ...],
         padded_shape_dest: Tuple[int, ...],
     ) -> None:
