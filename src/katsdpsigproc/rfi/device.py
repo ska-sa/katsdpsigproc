@@ -1121,13 +1121,13 @@ class FlaggerDevice(accel.OperationSequence):
         self.template = template
         self.channels = channels
         self.baselines = baselines
-        self.background = self.template.background.instantiate(  # type: ignore
+        self.background = self.template.background.instantiate(
             command_queue, channels, baselines, allocator=allocator, **background_args
         )
-        self.noise_est = self.template.noise_est.instantiate(  # type: ignore
+        self.noise_est = self.template.noise_est.instantiate(
             command_queue, channels, baselines, allocator=allocator, **noise_est_args
         )
-        self.threshold = self.template.threshold.instantiate(  # type: ignore
+        self.threshold = self.template.threshold.instantiate(
             command_queue, channels, baselines, allocator=allocator, **threshold_args
         )
 

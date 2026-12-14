@@ -75,6 +75,7 @@ convention = "numpy"
 
 [tool.mypy]
 python_version = "3.10"
+warn_unused_ignores = true
 files = ["src/katsdpsigproc", "scripts", "test", "doc/user/examples"]
 
 [[tool.mypy.overrides]]
