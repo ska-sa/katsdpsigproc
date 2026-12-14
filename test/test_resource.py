@@ -20,7 +20,6 @@ import asyncio
 import logging
 import queue
 import time
-from typing import List
 
 import pytest
 
@@ -161,8 +160,8 @@ class TestJobQueue:
     async def setup(self) -> None:
         self.jobs = resource.JobQueue()
         loop = asyncio.get_running_loop()
-        self.finished: List[asyncio.Future[int]] = [loop.create_future() for i in range(5)]
-        self.unfinished: List[asyncio.Future[int]] = [loop.create_future() for i in range(5)]
+        self.finished: list[asyncio.Future[int]] = [loop.create_future() for i in range(5)]
+        self.unfinished: list[asyncio.Future[int]] = [loop.create_future() for i in range(5)]
         for i, future in enumerate(self.finished):
             future.set_result(i)
 

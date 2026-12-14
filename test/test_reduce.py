@@ -17,7 +17,6 @@
 """Tests for wg_reduce.mako and :mod:`katsdpsigproc.reduce`."""
 
 import os
-from typing import Tuple
 
 import numpy as np
 import pytest
@@ -94,7 +93,7 @@ class TestHReduce:
         command_queue: AbstractCommandQueue,
         rows: int,
         columns: int,
-        column_range: Tuple[int, int],
+        column_range: tuple[int, int],
     ) -> None:
         template = reduce.HReduceTemplate(context, np.uint32, "unsigned int", "a + b", "0")
         fn = template.instantiate(command_queue, (rows, columns), column_range)

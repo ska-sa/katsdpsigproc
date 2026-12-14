@@ -17,7 +17,6 @@
 """RFI flagging algorithms that run on the CPU."""
 
 from abc import ABC, abstractmethod
-from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -31,7 +30,7 @@ class AbstractBackgroundHost(ABC):
         pass  # pragma: nocover
 
     @abstractmethod
-    def __call__(self, vis: np.ndarray, flags: Optional[np.ndarray] = None) -> np.ndarray:
+    def __call__(self, vis: np.ndarray, flags: np.ndarray | None = None) -> np.ndarray:
         """Subtract an estimate of background signal (without RFI).
 
         Parameters
@@ -93,7 +92,7 @@ class AbstractThresholdHost(ABC):
 
 class AbstractFlaggerHost(ABC):
     @abstractmethod
-    def __call__(self, vis: np.ndarray, input_flags: Optional[np.ndarray] = None) -> np.ndarray:
+    def __call__(self, vis: np.ndarray, input_flags: np.ndarray | None = None) -> np.ndarray:
         """Perform the flagging.
 
         Parameters
@@ -130,7 +129,7 @@ class BackgroundMedianFilterHost(AbstractBackgroundHost):
         self.width = width
         self.amplitudes = amplitudes
 
-    def __call__(self, vis: np.ndarray, flags: Optional[np.ndarray] = None) -> np.ndarray:
+    def __call__(self, vis: np.ndarray, flags: np.ndarray | None = None) -> np.ndarray:
         if self.amplitudes:
             amp = pd.DataFrame(vis)
         else:
@@ -267,7 +266,7 @@ class FlaggerHost(AbstractFlaggerHost):
         self.noise_est = noise_est
         self.threshold = threshold
 
-    def __call__(self, vis: np.ndarray, input_flags: Optional[np.ndarray] = None) -> np.ndarray:
+    def __call__(self, vis: np.ndarray, input_flags: np.ndarray | None = None) -> np.ndarray:
         deviations = self.background(vis, input_flags)
         noise = self.noise_est(deviations)
         return self.threshold(deviations, noise)

@@ -19,8 +19,9 @@
 It implements the abstract interfaces defined by :mod:`katsdpsigproc.abc`.
 """
 
+from collections.abc import Callable, Sequence
 from types import TracebackType
-from typing import Any, Callable, List, Optional, Sequence, Tuple, Type, TypeVar, Union
+from typing import Any, TypeVar, Union
 
 import numpy as np
 import pyopencl
@@ -69,7 +70,7 @@ class _PinnedAMD(np.ndarray):
         cls,
         context: "Context",
         queue: "CommandQueue",
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype: DTypeLike,
     ) -> "_PinnedAMD":
         dtype = np.dtype(dtype)
@@ -281,7 +282,7 @@ class Device(AbstractDevice["Context"]):
         return self._pyopencl_device.get_info(pyopencl.device_info.GLOBAL_MEM_CACHE_SIZE)
 
     @classmethod
-    def _get_platforms(cls) -> List[pyopencl.Platform]:
+    def _get_platforms(cls) -> list[pyopencl.Platform]:
         """Return all platforms."""
         try:
             return pyopencl.get_platforms()
@@ -291,7 +292,7 @@ class Device(AbstractDevice["Context"]):
             return []
 
     @classmethod
-    def get_devices(cls: Type[_D]) -> Sequence[_D]:
+    def get_devices(cls: type[_D]) -> Sequence[_D]:
         ans = []
         for platform in cls._get_platforms():
             for device in platform.get_devices():
@@ -299,7 +300,7 @@ class Device(AbstractDevice["Context"]):
         return ans
 
     @classmethod
-    def get_devices_by_platform(cls: Type[_D]) -> Sequence[Sequence[_D]]:
+    def get_devices_by_platform(cls: type[_D]) -> Sequence[Sequence[_D]]:
         ans = []
         for platform in cls._get_platforms():
             ans.append([cls(device) for device in platform.get_devices()])
@@ -329,7 +330,7 @@ class Context(
     def device(self) -> Device:
         return Device(self._pyopencl_context.devices[0])
 
-    def compile(self, source: str, extra_flags: Optional[List[str]] = None) -> Program:
+    def compile(self, source: str, extra_flags: list[str] | None = None) -> Program:
         # source is passed through str because it might arrive as Unicode,
         # triggering a warning.
         # TODO: can remove this now that it's Python 3-only.
@@ -342,13 +343,13 @@ class Context(
 
     def allocate(
         self,
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype: DTypeLike,
-        raw: Optional[pyopencl.Buffer] = None,
+        raw: pyopencl.Buffer | None = None,
     ) -> pyopencl.array.Array:
         return pyopencl.array.Array(self._pyopencl_context, shape, dtype, data=raw)
 
-    def allocate_pinned(self, shape: Tuple[int, ...], dtype: DTypeLike) -> np.ndarray:
+    def allocate_pinned(self, shape: tuple[int, ...], dtype: DTypeLike) -> np.ndarray:
         dtype = np.dtype(dtype)
         device = self._pyopencl_context.devices[0]
         if self._force_pinned_amd or (
@@ -380,7 +381,7 @@ class Context(
         raise NotImplementedError("PyOpenCL does not support OpenCL Shared Virtual Memory")
 
     def allocate_svm(
-        self, shape: Tuple[int, ...], dtype: DTypeLike, raw: Optional[None] = None
+        self, shape: tuple[int, ...], dtype: DTypeLike, raw: None = None
     ) -> np.ndarray:
         raise NotImplementedError("PyOpenCL does not support OpenCL Shared Virtual Memory")
 
@@ -398,9 +399,9 @@ class Context(
 
     def __exit__(
         self,
-        exc_type: Optional[Type[BaseException]],
-        exc_val: Optional[BaseException],
-        exc_tb: Optional[TracebackType],
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
     ) -> None:
         pass
 
@@ -425,7 +426,7 @@ class CommandQueue(AbstractCommandQueue[pyopencl.array.Array, Context, Event, Ke
     def __init__(
         self,
         context: Context,
-        pyopencl_command_queue: Optional[pyopencl.CommandQueue] = None,
+        pyopencl_command_queue: pyopencl.CommandQueue | None = None,
         profile: bool = False,
     ) -> None:
         self.context = context
@@ -577,8 +578,8 @@ class CommandQueue(AbstractCommandQueue[pyopencl.array.Array, Context, Event, Ke
         self,
         kernel: Kernel,
         args: Sequence[Any],
-        global_size: Tuple[int, ...],
-        local_size: Tuple[int, ...],
+        global_size: tuple[int, ...],
+        local_size: tuple[int, ...],
     ) -> pyopencl.Event:
         """Enqueue a kernel to the command queue.
 
@@ -597,8 +598,8 @@ class CommandQueue(AbstractCommandQueue[pyopencl.array.Array, Context, Event, Ke
         self,
         kernel: Kernel,
         args: Sequence[Any],
-        global_size: Tuple[int, ...],
-        local_size: Tuple[int, ...],
+        global_size: tuple[int, ...],
+        local_size: tuple[int, ...],
     ) -> None:
         self._enqueue_kernel(kernel, args, global_size, local_size)
 
@@ -634,7 +635,7 @@ class TuningCommandQueue(
         kwargs["profile"] = True
         super().__init__(*args, **kwargs)
         self.is_tuning = False
-        self.events: List[pyopencl.Event] = []
+        self.events: list[pyopencl.Event] = []
 
     def start_tuning(self) -> None:
         self.is_tuning = True
@@ -644,8 +645,8 @@ class TuningCommandQueue(
         self,
         kernel: Kernel,
         args: Sequence[Any],
-        global_size: Tuple[int, ...],
-        local_size: Tuple[int, ...],
+        global_size: tuple[int, ...],
+        local_size: tuple[int, ...],
     ) -> None:
         if not self.is_tuning:
             super().enqueue_kernel(kernel, args, global_size, local_size)

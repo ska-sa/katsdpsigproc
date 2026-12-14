@@ -16,7 +16,8 @@
 
 """Transpose 2D arrays on a device."""
 
-from typing import Any, Callable, Mapping, Optional, Tuple, cast
+from collections.abc import Callable, Mapping
+from typing import Any, cast
 
 import numpy as np
 from typing_extensions import TypedDict
@@ -62,7 +63,7 @@ class TransposeTemplate:
         context: AbstractContext,
         dtype: DTypeLike,
         ctype: str,
-        tuning: Optional[_TuningDict] = None,
+        tuning: _TuningDict | None = None,
     ) -> None:
         self.context = context
         self.dtype: np.dtype = np.dtype(dtype)
@@ -92,7 +93,7 @@ class TransposeTemplate:
         in_data = accel.DeviceArray(context, in_shape, dtype=dtype)
         out_data = accel.DeviceArray(context, out_shape, dtype=dtype)
 
-        def generate(block: int, vtx: int, vty: int) -> Optional[Callable[[int], float]]:
+        def generate(block: int, vtx: int, vty: int) -> Callable[[int], float] | None:
             local_mem = (block * vtx + 1) * (block * vty) * np.dtype(dtype).itemsize
             if local_mem > 32768:
                 # Skip configurations using lots of lmem
@@ -111,8 +112,8 @@ class TransposeTemplate:
     def instantiate(
         self,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, int],
-        allocator: Optional[accel.AbstractAllocator] = None,
+        shape: tuple[int, int],
+        allocator: accel.AbstractAllocator | None = None,
     ) -> "Transpose":
         return Transpose(self, command_queue, shape, allocator)
 
@@ -133,8 +134,8 @@ class Transpose(accel.Operation):
         self,
         template: TransposeTemplate,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, int],
-        allocator: Optional[accel.AbstractAllocator] = None,
+        shape: tuple[int, int],
+        allocator: accel.AbstractAllocator | None = None,
     ):
         super().__init__(command_queue, allocator)
         self.template = template

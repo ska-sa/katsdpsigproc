@@ -19,8 +19,9 @@
 It implements the abstract interfaces defined in :mod:`katsdpsigproc.abc`.
 """
 
+from collections.abc import Sequence
 from types import TracebackType
-from typing import Any, List, Optional, Sequence, Tuple, Type, TypeVar, Union
+from typing import Any, TypeAlias, TypeVar
 
 import numpy as np
 
@@ -52,7 +53,7 @@ else:
 _T = TypeVar("_T")
 _C = TypeVar("_C", bound="Context")
 _D = TypeVar("_D", bound="Device")
-_AnyBuffer = Union[pycuda.gpuarray.GPUArray, np.ndarray]
+_AnyBuffer: TypeAlias = pycuda.gpuarray.GPUArray | np.ndarray
 
 
 def _get_device_pointer(buffer: _AnyBuffer) -> int:
@@ -167,16 +168,16 @@ class Device(AbstractDevice["Context"]):
         return self._pycuda_device.l2_cache_size
 
     @property
-    def compute_capability(self) -> Tuple[int, int]:
+    def compute_capability(self) -> tuple[int, int]:
         return self._pycuda_device.compute_capability()
 
     @classmethod
-    def get_devices(cls: Type[_D]) -> Sequence[_D]:
+    def get_devices(cls: type[_D]) -> Sequence[_D]:
         num_devices = pycuda.driver.Device.count()
         return [cls(pycuda.driver.Device(i)) for i in range(num_devices)]
 
     @classmethod
-    def get_devices_by_platform(cls: Type[_D]) -> Sequence[Sequence[_D]]:
+    def get_devices_by_platform(cls: type[_D]) -> Sequence[Sequence[_D]]:
         return [cls.get_devices()]
 
 
@@ -191,7 +192,7 @@ class _RawManaged:
     def __init__(self, wrapped: np.ndarray) -> None:
         self._wrapped = wrapped
 
-    def get_array(self, shape: Tuple[int, ...], dtype: DTypeLike) -> np.ndarray:
+    def get_array(self, shape: tuple[int, ...], dtype: DTypeLike) -> np.ndarray:
         """Return a view of (a prefix of) the memory, with the given shape and type."""
         size = int(np.prod(shape)) * np.dtype(dtype).itemsize
         return self._wrapped[:size].view(dtype).reshape(shape)
@@ -216,7 +217,7 @@ class Context(
         with self:
             return Device(pycuda.driver.Context.get_device())
 
-    def compile(self, source: str, extra_flags: Optional[List[str]] = None) -> Program:
+    def compile(self, source: str, extra_flags: list[str] | None = None) -> Program:
         if extra_flags is None:
             extra_flags = []
         with self:
@@ -229,14 +230,14 @@ class Context(
 
     def allocate(
         self,
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype: DTypeLike,
-        raw: Optional[pycuda.driver.DeviceAllocation] = None,
+        raw: pycuda.driver.DeviceAllocation | None = None,
     ) -> pycuda.gpuarray.GPUArray:
         with self:
             return pycuda.gpuarray.GPUArray(shape, dtype, gpudata=raw)
 
-    def allocate_pinned(self, shape: Tuple[int, ...], dtype: DTypeLike) -> np.ndarray:
+    def allocate_pinned(self, shape: tuple[int, ...], dtype: DTypeLike) -> np.ndarray:
         with self:
             return pycuda.driver.pagelocked_empty(shape, dtype)
 
@@ -252,9 +253,9 @@ class Context(
 
     def allocate_svm(
         self,
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype: DTypeLike,
-        raw: Optional[_RawManaged] = None,
+        raw: _RawManaged | None = None,
     ) -> np.ndarray:
         with self:
             if raw is None:
@@ -276,9 +277,9 @@ class Context(
 
     def __exit__(
         self,
-        exc_type: Optional[Type[BaseException]],
-        exc_val: Optional[BaseException],
-        exc_tb: Optional[TracebackType],
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
     ) -> None:
         self._pycuda_context.pop()
 
@@ -287,7 +288,7 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
     def __init__(
         self,
         context: Context,
-        pycuda_stream: Optional[pycuda.driver.Stream] = None,
+        pycuda_stream: pycuda.driver.Stream | None = None,
         profile: bool = False,
     ) -> None:
         self.context = context
@@ -472,8 +473,8 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
         self,
         kernel: Kernel,
         args: Sequence[Any],
-        global_size: Tuple[int, ...],
-        local_size: Tuple[int, ...],
+        global_size: tuple[int, ...],
+        local_size: tuple[int, ...],
     ) -> None:
         assert len(global_size) == len(local_size)
         block = [1, 1, 1]
@@ -518,7 +519,7 @@ class TuningCommandQueue(
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.is_tuning = False
-        self._start_event: Optional[Event] = None
+        self._start_event: Event | None = None
 
     def start_tuning(self) -> None:
         self.is_tuning = True

@@ -20,7 +20,7 @@ See the :ref:`testing-pytest` section of the documentation for details.
 """
 
 import itertools
-from typing import Generator
+from collections.abc import Generator
 
 import pytest
 

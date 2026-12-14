@@ -25,7 +25,8 @@ kernel at the appropriate point.
 
 import enum
 from abc import ABC, abstractmethod
-from typing import Any, Callable, List, Mapping, Optional, Tuple, Type, Union
+from collections.abc import Callable, Mapping
+from typing import Any
 
 import numpy as np
 
@@ -53,7 +54,7 @@ class AbstractBackgroundDevice(accel.Operation):
 class AbstractBackgroundDeviceTemplate(ABC):
     use_flags: BackgroundFlags
     context: AbstractContext
-    host_class: Type[host.AbstractBackgroundHost]
+    host_class: type[host.AbstractBackgroundHost]
 
     @abstractmethod
     def instantiate(
@@ -61,7 +62,7 @@ class AbstractBackgroundDeviceTemplate(ABC):
         command_queue: AbstractCommandQueue,
         channels: int,
         baselines: int,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> AbstractBackgroundDevice:
         """Create an instance."""
 
@@ -73,7 +74,7 @@ class AbstractNoiseEstDevice(accel.Operation):
 class AbstractNoiseEstDeviceTemplate(ABC):
     transposed: bool
     context: AbstractContext
-    host_class: Type[host.AbstractNoiseEstHost]
+    host_class: type[host.AbstractNoiseEstHost]
 
     @abstractmethod
     def instantiate(
@@ -81,7 +82,7 @@ class AbstractNoiseEstDeviceTemplate(ABC):
         command_queue: AbstractCommandQueue,
         channels: int,
         baselines: int,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> AbstractNoiseEstDevice:
         """Create an instance."""
 
@@ -93,7 +94,7 @@ class AbstractThresholdDevice(accel.Operation):
 class AbstractThresholdDeviceTemplate(ABC):
     transposed: bool
     context: AbstractContext
-    host_class: Type[host.AbstractThresholdHost]
+    host_class: type[host.AbstractThresholdHost]
 
     @abstractmethod
     def instantiate(
@@ -103,7 +104,7 @@ class AbstractThresholdDeviceTemplate(ABC):
         baselines: int,
         n_sigma: float,
         *,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> AbstractThresholdDevice:
         """Create an instance."""
         # allocator is marked as keyword-only in this base class because
@@ -121,7 +122,7 @@ class BackgroundHostFromDevice(host.AbstractBackgroundHost):
         self.template = template
         self.command_queue = command_queue
 
-    def __call__(self, vis: np.ndarray, flags: Optional[np.ndarray] = None) -> np.ndarray:
+    def __call__(self, vis: np.ndarray, flags: np.ndarray | None = None) -> np.ndarray:
         if flags is not None and not self.template.use_flags:
             raise TypeError("flags were provided but not included in the template")
         if flags is None and self.template.use_flags:
@@ -179,8 +180,8 @@ class BackgroundMedianFilterDeviceTemplate(AbstractBackgroundDeviceTemplate):
         context: AbstractContext,
         width: int,
         is_amplitude: bool = False,
-        use_flags: Union[BackgroundFlags, bool] = BackgroundFlags.NONE,
-        tuning: Optional[Mapping[str, Any]] = None,
+        use_flags: BackgroundFlags | bool = BackgroundFlags.NONE,
+        tuning: Mapping[str, Any] | None = None,
     ):
         self.context = context
         self.width = width
@@ -256,7 +257,7 @@ class BackgroundMedianFilterDeviceTemplate(AbstractBackgroundDeviceTemplate):
         command_queue: AbstractCommandQueue,
         channels: int,
         baselines: int,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> "BackgroundMedianFilterDevice":
         """Create an instance. See :class:`BackgroundMedianFilterDevice`."""
         return BackgroundMedianFilterDevice(self, command_queue, channels, baselines, allocator)
@@ -292,7 +293,7 @@ class BackgroundMedianFilterDevice(AbstractBackgroundDevice):
         command_queue: AbstractCommandQueue,
         channels: int,
         baselines: int,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> None:
         super().__init__(command_queue, allocator)
         self.template = template
@@ -380,9 +381,7 @@ class NoiseEstMADDeviceTemplate(AbstractNoiseEstDeviceTemplate):
     host_class = host.NoiseEstMADHost
     transposed = False
 
-    def __init__(
-        self, context: AbstractContext, tuning: Optional[Mapping[str, Any]] = None
-    ) -> None:
+    def __init__(self, context: AbstractContext, tuning: Mapping[str, Any] | None = None) -> None:
         if tuning is None:
             tuning = self.autotune(context)
         self.context = context
@@ -403,7 +402,7 @@ class NoiseEstMADDeviceTemplate(AbstractNoiseEstDeviceTemplate):
         command_queue: AbstractCommandQueue,
         channels: int,
         baselines: int,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> "NoiseEstMADDevice":
         """Create an instance. See :class:`NoiseEstMADDevice`."""
         return NoiseEstMADDevice(self, command_queue, channels, baselines, allocator)
@@ -439,7 +438,7 @@ class NoiseEstMADDevice(AbstractNoiseEstDevice):
         command_queue: AbstractCommandQueue,
         channels: int,
         baselines: int,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> None:
         super().__init__(command_queue, allocator)
         self.template = template
@@ -508,7 +507,7 @@ class NoiseEstMADTDeviceTemplate(AbstractNoiseEstDeviceTemplate):
         self,
         context: AbstractContext,
         max_channels: int,
-        tuning: Optional[Mapping[str, Any]] = None,
+        tuning: Mapping[str, Any] | None = None,
     ) -> None:
         self.context = context
         self.max_channels = max_channels
@@ -543,7 +542,7 @@ class NoiseEstMADTDeviceTemplate(AbstractNoiseEstDeviceTemplate):
         command_queue: AbstractCommandQueue,
         channels: int,
         baselines: int,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> "NoiseEstMADTDevice":
         """Create an instance. See :class:`NoiseEstMADTDevice`."""
         return NoiseEstMADTDevice(self, command_queue, channels, baselines, allocator)
@@ -579,7 +578,7 @@ class NoiseEstMADTDevice(AbstractNoiseEstDevice):
         command_queue: AbstractCommandQueue,
         channels: int,
         baselines: int,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> None:
         super().__init__(command_queue, allocator)
         self.template = template
@@ -683,7 +682,7 @@ class ThresholdSimpleDeviceTemplate(AbstractThresholdDeviceTemplate):
         context: AbstractContext,
         transposed: bool,
         flag_value: int = 1,
-        tuning: Optional[Mapping[str, Any]] = None,
+        tuning: Mapping[str, Any] | None = None,
     ) -> None:
         if tuning is None:
             tuning = self.autotune(context)
@@ -714,7 +713,7 @@ class ThresholdSimpleDeviceTemplate(AbstractThresholdDeviceTemplate):
         channels: int,
         baselines: int,
         n_sigma: float,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> "ThresholdSimpleDevice":
         """Create an instance. See :class:`ThresholdSimpleDevice`."""
         return ThresholdSimpleDevice(self, command_queue, channels, baselines, n_sigma, allocator)
@@ -753,7 +752,7 @@ class ThresholdSimpleDevice(AbstractThresholdDevice):
         channels: int,
         baselines: int,
         n_sigma: float,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> None:
         super().__init__(command_queue, allocator)
         self.template = template
@@ -839,7 +838,7 @@ class ThresholdSumDeviceTemplate(AbstractThresholdDeviceTemplate):
         context: AbstractContext,
         n_windows: int = 4,
         flag_value: int = 1,
-        tuning: Optional[Mapping[str, Any]] = None,
+        tuning: Mapping[str, Any] | None = None,
     ) -> None:
         if tuning is None:
             tuning = self.autotune(context, n_windows)
@@ -893,7 +892,7 @@ class ThresholdSumDeviceTemplate(AbstractThresholdDeviceTemplate):
         baselines: int,
         n_sigma: float,
         threshold_falloff: float = _THRESHOLD_SUM_DEFAULT_THRESHOLD_FALLOFF,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> "ThresholdSumDevice":
         """Create an instance. See :class:`ThresholdSumDevice`."""
         return ThresholdSumDevice(
@@ -947,7 +946,7 @@ class ThresholdSumDevice(AbstractThresholdDevice):
         baselines: int,
         n_sigma: float,
         threshold_falloff: float = DEFAULT_THRESHOLD_FALLOFF,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> None:
         super().__init__(command_queue, allocator)
         self.template = template
@@ -1024,14 +1023,14 @@ class FlaggerDeviceTemplate:
 
         # Create transposition operations if needed
         if noise_est.transposed or threshold.transposed:
-            self.transpose_deviations: Optional[transpose.TransposeTemplate] = (
+            self.transpose_deviations: transpose.TransposeTemplate | None = (
                 transpose.TransposeTemplate(context, np.float32, "float")
             )
         else:
             self.transpose_deviations = None
         if threshold.transposed:
-            self.transpose_flags: Optional[transpose.TransposeTemplate] = (
-                transpose.TransposeTemplate(context, np.uint8, "unsigned char")
+            self.transpose_flags: transpose.TransposeTemplate | None = transpose.TransposeTemplate(
+                context, np.uint8, "unsigned char"
             )
         else:
             self.transpose_flags = None
@@ -1044,7 +1043,7 @@ class FlaggerDeviceTemplate:
         background_args: Mapping[str, Any] = {},
         noise_est_args: Mapping[str, Any] = {},
         threshold_args: Mapping[str, Any] = {},
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> "FlaggerDevice":
         """Create an instance (see :class:`FlaggerDevice`)."""
         return FlaggerDevice(
@@ -1117,7 +1116,7 @@ class FlaggerDevice(accel.OperationSequence):
         background_args: Mapping[str, Any] = {},
         noise_est_args: Mapping[str, Any] = {},
         threshold_args: Mapping[str, Any] = {},
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> None:
         self.template = template
         self.channels = channels
@@ -1135,7 +1134,7 @@ class FlaggerDevice(accel.OperationSequence):
         noise_est_suffix = "_t" if self.noise_est.transposed else ""
         threshold_suffix = "_t" if self.threshold.transposed else ""
 
-        operations: List[Tuple[str, accel.Operation]] = []
+        operations: list[tuple[str, accel.Operation]] = []
         compounds = {
             "vis": ["background:vis"],
             "input_flags": ["background:flags"],
@@ -1200,7 +1199,7 @@ class FlaggerHostFromDevice(host.AbstractFlaggerHost):
         self.noise_est_args = dict(noise_est_args)
         self.threshold_args = dict(threshold_args)
 
-    def __call__(self, vis: np.ndarray, input_flags: Optional[np.ndarray] = None) -> np.ndarray:
+    def __call__(self, vis: np.ndarray, input_flags: np.ndarray | None = None) -> np.ndarray:
         if input_flags is not None and not self.template.background.use_flags:
             raise TypeError("channel flags were provided but not included in the template")
         if input_flags is None and self.template.background.use_flags:

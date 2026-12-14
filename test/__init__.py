@@ -16,7 +16,7 @@
 
 """Unit tests for :mod:`katsdpsigproc`."""
 
-from typing import Any, Tuple, Union
+from typing import Any, TypeAlias
 
 import numpy as np
 
@@ -26,14 +26,14 @@ except ImportError:
     ArrayLike = Any  # type: ignore
 
 
-_RS = Union[np.random.RandomState, np.random.Generator]
+_RS: TypeAlias = np.random.RandomState | np.random.Generator
 
 
 def complex_normal(
     state: _RS,
     loc: ArrayLike = 0.0j,
     scale: ArrayLike = 1.0,
-    size: Union[int, Tuple[int, ...], None] = None,
+    size: int | tuple[int, ...] | None = None,
 ):
     """Generate a circularly symmetric Gaussian in the Argand plane."""
     return (

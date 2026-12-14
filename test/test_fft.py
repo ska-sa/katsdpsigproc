@@ -17,7 +17,7 @@
 """Tests for :mod:`katsdpsigproc.fft`."""
 
 import ctypes
-from typing import Any, Tuple, Union
+from typing import Any
 
 import numpy as np
 
@@ -71,10 +71,10 @@ class TestFft:
         self,
         context: AbstractContext,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, ...],
-        dtype: Union[type[np.complexfloating], np.dtype[np.complexfloating]],
-        padded_shape_src: Tuple[int, ...],
-        padded_shape_dest: Tuple[int, ...],
+        shape: tuple[int, ...],
+        dtype: type[np.complexfloating] | np.dtype[np.complexfloating],
+        padded_shape_src: tuple[int, ...],
+        padded_shape_dest: tuple[int, ...],
     ):
         rs = np.random.RandomState(1)
         template = fft.FftTemplate(
@@ -102,10 +102,10 @@ class TestFft:
         self,
         context: AbstractContext,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, ...],
-        dtype: Union[type[np.complexfloating], np.dtype[np.complexfloating]],
-        padded_shape_src: Tuple[int, ...],
-        padded_shape_dest: Tuple[int, ...],
+        shape: tuple[int, ...],
+        dtype: type[np.complexfloating] | np.dtype[np.complexfloating],
+        padded_shape_src: tuple[int, ...],
+        padded_shape_dest: tuple[int, ...],
     ):
         rs = np.random.RandomState(1)
         template = fft.FftTemplate(
@@ -136,11 +136,11 @@ class TestFft:
         self,
         context: AbstractContext,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, ...],
-        dtype_src: Union[type[np.floating], np.dtype[np.floating]],
-        dtype_dest: Union[type[np.complexfloating], np.dtype[np.complexfloating]],
-        padded_shape_src: Tuple[int, ...],
-        padded_shape_dest: Tuple[int, ...],
+        shape: tuple[int, ...],
+        dtype_src: type[np.floating] | np.dtype[np.floating],
+        dtype_dest: type[np.complexfloating] | np.dtype[np.complexfloating],
+        padded_shape_src: tuple[int, ...],
+        padded_shape_dest: tuple[int, ...],
     ) -> None:
         rs = np.random.RandomState(1)
         template = fft.FftTemplate(
@@ -175,11 +175,11 @@ class TestFft:
         self,
         context: AbstractContext,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, ...],
-        dtype_src: Union[type[np.complexfloating], np.dtype[np.complexfloating]],
-        dtype_dest: Union[type[np.floating], np.dtype[np.floating]],
-        padded_shape_src: Tuple[int, ...],
-        padded_shape_dest: Tuple[int, ...],
+        shape: tuple[int, ...],
+        dtype_src: type[np.complexfloating] | np.dtype[np.complexfloating],
+        dtype_dest: type[np.floating] | np.dtype[np.floating],
+        padded_shape_src: tuple[int, ...],
+        padded_shape_dest: tuple[int, ...],
     ) -> None:
         rs = np.random.RandomState(1)
         template = fft.FftTemplate(

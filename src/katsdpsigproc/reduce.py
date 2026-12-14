@@ -1,6 +1,7 @@
 """Reduction algorithms."""
 
-from typing import Any, Callable, Mapping, Optional, Tuple, cast
+from collections.abc import Callable, Mapping
+from typing import Any, cast
 
 import numpy as np
 from typing_extensions import TypedDict
@@ -54,7 +55,7 @@ class HReduceTemplate:
         op: str,
         identity: str,
         extra_code: str = "",
-        tuning: Optional[_TuningDict] = None,
+        tuning: _TuningDict | None = None,
     ) -> None:
         self.context = context
         self.dtype = dtype
@@ -121,9 +122,9 @@ class HReduceTemplate:
     def instantiate(
         self,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, int],
-        column_range: Optional[Tuple[int, int]] = None,
-        allocator: Optional[accel.AbstractAllocator] = None,
+        shape: tuple[int, int],
+        column_range: tuple[int, int] | None = None,
+        allocator: accel.AbstractAllocator | None = None,
     ) -> "HReduce":
         return HReduce(self, command_queue, shape, column_range, allocator)
 
@@ -159,9 +160,9 @@ class HReduce(accel.Operation):
         self,
         template: HReduceTemplate,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, int],
-        column_range: Optional[Tuple[int, int]] = None,
-        allocator: Optional[accel.AbstractAllocator] = None,
+        shape: tuple[int, int],
+        column_range: tuple[int, int] | None = None,
+        allocator: accel.AbstractAllocator | None = None,
     ) -> None:
         if len(shape) != 2:
             raise ValueError("shape must be 2-dimensional")
