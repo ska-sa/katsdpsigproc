@@ -262,15 +262,15 @@ class Device(AbstractDevice["Context"]):
 
     @property
     def is_gpu(self) -> bool:
-        return self._pyopencl_device.type & pyopencl.device_type.GPU
+        return bool(self._pyopencl_device.type & pyopencl.device_type.GPU)
 
     @property
     def is_accelerator(self) -> bool:
-        return self._pyopencl_device.type & pyopencl.device_type.ACCELERATOR
+        return bool(self._pyopencl_device.type & pyopencl.device_type.ACCELERATOR)
 
     @property
     def is_cpu(self) -> bool:
-        return self._pyopencl_device.type & pyopencl.device_type.CPU
+        return bool(self._pyopencl_device.type & pyopencl.device_type.CPU)
 
     @property
     def simd_group_size(self) -> int:
