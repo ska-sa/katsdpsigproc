@@ -1,6 +1,17 @@
 Changelog
 =========
 
+.. rubric:: 1.11.0a2
+
+- Fix a regression in 1.11.0a1 that broke :class:`.SVMArray`.
+- Fix a mypy regression in 1.11.0a1 (mypy was updated, revealing new issues
+  that were not all fixed at the time).
+- Fix a bug where taking a view of an :class:`.SVMArray` would set
+  :attr:`~.SVMArray.padded_shape` to ``None``.
+- Fix constructing an :class:`.SVMArray` with a non-None `raw` parameter.
+- Fix :attr:`.opencl.Device.is_gpu` and similar properties returning an
+  integer instead of a boolean (the truthiness was correct though).
+
 .. rubric:: 1.11.0a1
 
 - Add :attr:`.DeviceArray.raw`.
