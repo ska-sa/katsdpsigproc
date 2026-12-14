@@ -56,8 +56,8 @@ from typing import (
     cast,
 )
 
-import appdirs
 import numpy as np
+import platformdirs
 from decorator import decorator
 from typing_extensions import Protocol
 
@@ -228,8 +228,7 @@ def _save(
 def _open_db() -> sqlite3.Connection:
     cache_file = os.getenv("KATSDPSIGPROC_TUNE_DB")
     if cache_file is None:
-        cache_dir = appdirs.user_cache_dir("katsdpsigproc", "ska-sa")
-        os.makedirs(cache_dir, exist_ok=True)
+        cache_dir = platformdirs.user_cache_dir("katsdpsigproc", "ska-sa", ensure_exists=True)
         cache_file = os.path.join(cache_dir, "tuning.db")
     return sqlite3.connect(cache_file)
 
