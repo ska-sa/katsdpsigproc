@@ -957,6 +957,8 @@ class SVMArray(HostArray, DeviceArray):
         If specified, provides the backing memory
     """
 
+    _raw: Any
+
     def __new__(
         cls,
         context: AbstractContext,
