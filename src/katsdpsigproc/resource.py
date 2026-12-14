@@ -105,8 +105,8 @@ class ResourceAllocation(Generic[_T]):
 
     def __init__(
         self,
-        start: "asyncio.Future[list[AbstractEvent]]",
-        end: "asyncio.Future[list[AbstractEvent]]",
+        start: asyncio.Future[list[AbstractEvent]],
+        end: asyncio.Future[list[AbstractEvent]],
         value: _T,
         loop: asyncio.AbstractEventLoop,
     ) -> None:
@@ -115,7 +115,7 @@ class ResourceAllocation(Generic[_T]):
         self._loop = loop
         self.value = value
 
-    def wait(self) -> "asyncio.Future[list[AbstractEvent]]":
+    def wait(self) -> asyncio.Future[list[AbstractEvent]]:
         """Return a future that will be set to a list of device events to waited for."""
         return self._start
 
