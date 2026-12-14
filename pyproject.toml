@@ -78,11 +78,9 @@ python_version = "3.10"
 files = ["src/katsdpsigproc", "scripts", "test", "doc/user/examples"]
 
 [[tool.mypy.overrides]]
-module = ["graphviz.*", "mako.*", "nose.*", "pycuda.*", "pyopencl.*"]
+module = ["graphviz.*", "mako.*", "pycuda.*", "pyopencl.*"]
 ignore_missing_imports = true
 
 [tool.pytest]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "fixture-scope"
-# It's utilities for downstream packages, not tests
-addopts = ["--ignore=src/katsdpsigproc/test"]
