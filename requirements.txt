@@ -1,13 +1,13 @@
 -c https://raw.githubusercontent.com/ska-sa/katsdpdockerbase/master/docker-base-build/base-requirements.txt
 -c https://raw.githubusercontent.com/ska-sa/katsdpdockerbase/master/docker-base-gpu-build/requirements.txt
 
-appdirs
 decorator
 importlib-resources
 mako
 numba
 numpy
 pandas
+platformdirs
 pycuda
 pyopencl
 scipy

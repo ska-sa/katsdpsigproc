@@ -9,7 +9,6 @@ Subpackages
 
    katsdpsigproc.asyncio
    katsdpsigproc.rfi
-   katsdpsigproc.test
 
 Submodules
 ----------

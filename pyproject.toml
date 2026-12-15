@@ -1,11 +1,67 @@
-[build-system]
-requires = ["setuptools", "wheel", "setuptools_scm"]
+################################################################################
+# Copyright (c) 2022, 2025-2026 National Research Foundation (SARAO)
+#
+# Licensed under the BSD 3-Clause License (the "License"); you may not use
+# this file except in compliance with the License. You may obtain a copy
+# of the License at
+#
+#   https://opensource.org/licenses/BSD-3-Clause
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+################################################################################
 
-[tool.setuptools_scm]
+[build-system]
+requires = ["setuptools>=80", "wheel", "setuptools_scm[simple]>=9.2"]
+
+[project]
+name = "katsdpsigproc"
+description = "Karoo Array Telescope accelerated signal processing tools"
+readme = "README.md"
+license = "BSD-3-Clause"
+authors = [
+    {name = "MeerKAT SDP team", email = "sdpdev+katsdpsigproc@sarao.ac.za"},
+]
+classifiers = [
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "decorator",
+    "mako",
+    "numba >= 0.36.1",   # Older versions have bugs in median functions
+    "numpy >= 1.22",
+    "pandas",
+    "platformdirs",
+    "scipy",
+    "typing_extensions",
+]
+requires-python = ">=3.10"
+dynamic = ["version"]  # Provided by setuptools_scm
+
+[project.optional-dependencies]
+cuda = ["pycuda >= 2015.1.3"]
+opencl = ["pyopencl >= 2019.1.2"]
+doc = [
+    "sphinx >= 1.3",
+    "sphinxcontrib-tikz",
+    "sphinx-rtd-theme",
+]
+test = [
+    "graphviz",
+    "pytest>=9",
+    "pytest-asyncio",
+]
+
+[project.urls]
+Homepage = "https://github.com/ska-sa/katsdpsigproc"
+Documentation = "https://katsdpsigproc.readthedocs.io/"
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
 
 [tool.ruff.lint]
 # Note: "D" (pydocstyle) is disabled for now until the docstrings can
@@ -32,3 +88,16 @@ extend-ignore = [
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
+
+[tool.mypy]
+python_version = "3.10"
+warn_unused_ignores = true
+files = ["src/katsdpsigproc", "scripts", "test", "doc/user/examples"]
+
+[[tool.mypy.overrides]]
+module = ["graphviz.*", "mako.*", "pycuda.*", "pyopencl.*"]
+ignore_missing_imports = true
+
+[tool.pytest]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "fixture-scope"
