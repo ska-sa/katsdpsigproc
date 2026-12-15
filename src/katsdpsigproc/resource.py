@@ -29,37 +29,14 @@ _T = TypeVar("_T")
 _logger = logging.getLogger(__name__)
 
 
-async def wait_until(
-    future: Awaitable[_T], when: float, loop: asyncio.AbstractEventLoop | None = None
-) -> _T:
+async def wait_until(future: Awaitable[_T], when: float) -> _T:
     """Like :func:`asyncio.wait_for`, but with an absolute timeout."""
-
-    def ready(*args) -> None:
-        if not waiter.done():
-            waiter.set_result(None)
-
-    if loop is None:
-        loop = asyncio.get_event_loop()
-    waiter: asyncio.Future[None] = asyncio.Future(loop=loop)
-    timeout_handle = loop.call_at(when, ready)
-    # Ensure that the future is really a future, not a coroutine object
-    future = asyncio.ensure_future(future, loop=loop)
-    future.add_done_callback(ready)
-    try:
-        await waiter
-        if future.done():
-            return future.result()
-        else:
-            future.remove_done_callback(ready)
-            future.cancel()
-            raise asyncio.TimeoutError()
-    finally:
-        timeout_handle.cancel()
+    loop = asyncio.get_running_loop()
+    timeout = max(0.0, when - loop.time())
+    return await asyncio.wait_for(future, timeout=timeout)
 
 
-async def async_wait_for_events(
-    events: Iterable[AbstractEvent], loop: asyncio.AbstractEventLoop | None = None
-) -> None:
+async def async_wait_for_events(events: Iterable[AbstractEvent]) -> None:
     """Coroutine that waits for a list of device events."""
 
     def wait_for_events(events: list[AbstractEvent]) -> None:
@@ -74,11 +51,9 @@ async def async_wait_for_events(
         # the worker thread.
         events.clear()
 
-    if loop is None:
-        loop = asyncio.get_event_loop()
-    events = list(events)
-    if events:
-        await loop.run_in_executor(None, wait_for_events, events)
+    event_list = list(events)
+    if event_list:
+        await asyncio.to_thread(wait_for_events, event_list)
 
 
 class ResourceAllocation(Generic[_T]):
