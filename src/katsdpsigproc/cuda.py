@@ -19,6 +19,9 @@
 It implements the abstract interfaces defined in :mod:`katsdpsigproc.abc`.
 """
 
+# Note: type annotations of the form pycuda.X | Y are stringified as a
+# workaround for https://github.com/sphinx-doc/sphinx/issues/11211.
+
 from collections.abc import Sequence
 from types import TracebackType
 from typing import Any, TypeAlias, TypeVar
@@ -53,7 +56,7 @@ else:
 _T = TypeVar("_T")
 _C = TypeVar("_C", bound="Context")
 _D = TypeVar("_D", bound="Device")
-_AnyBuffer: TypeAlias = pycuda.gpuarray.GPUArray | np.ndarray
+_AnyBuffer: TypeAlias = "pycuda.gpuarray.GPUArray | np.ndarray"
 
 
 def _get_device_pointer(buffer: _AnyBuffer) -> int:
@@ -232,7 +235,7 @@ class Context(
         self,
         shape: tuple[int, ...],
         dtype: DTypeLike,
-        raw: pycuda.driver.DeviceAllocation | None = None,
+        raw: "pycuda.driver.DeviceAllocation | None" = None,
     ) -> pycuda.gpuarray.GPUArray:
         with self:
             return pycuda.gpuarray.GPUArray(shape, dtype, gpudata=raw)
@@ -288,7 +291,7 @@ class CommandQueue(AbstractCommandQueue[pycuda.gpuarray.GPUArray, Context, Event
     def __init__(
         self,
         context: Context,
-        pycuda_stream: pycuda.driver.Stream | None = None,
+        pycuda_stream: "pycuda.driver.Stream | None" = None,
         profile: bool = False,
     ) -> None:
         self.context = context

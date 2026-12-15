@@ -19,6 +19,9 @@
 It implements the abstract interfaces defined by :mod:`katsdpsigproc.abc`.
 """
 
+# Note: type annotations of the form pyopencl.X | Y are stringified as a
+# workaround for https://github.com/sphinx-doc/sphinx/issues/11211.
+
 from collections.abc import Callable, Sequence
 from types import TracebackType
 from typing import Any, TypeVar, Union
@@ -345,7 +348,7 @@ class Context(
         self,
         shape: tuple[int, ...],
         dtype: DTypeLike,
-        raw: pyopencl.Buffer | None = None,
+        raw: "pyopencl.Buffer | None" = None,
     ) -> pyopencl.array.Array:
         return pyopencl.array.Array(self._pyopencl_context, shape, dtype, data=raw)
 
@@ -426,7 +429,7 @@ class CommandQueue(AbstractCommandQueue[pyopencl.array.Array, Context, Event, Ke
     def __init__(
         self,
         context: Context,
-        pyopencl_command_queue: pyopencl.CommandQueue | None = None,
+        pyopencl_command_queue: "pyopencl.CommandQueue | None" = None,
         profile: bool = False,
     ) -> None:
         self.context = context
