@@ -17,7 +17,8 @@
 """Perform on-device percentile calculation of 2D arrays."""
 # see scripts/maskedsumtest.py for an example
 
-from typing import Any, Callable, Mapping, Optional, Tuple, cast
+from collections.abc import Callable, Mapping
+from typing import Any, cast
 
 import numpy as np
 from typing_extensions import TypedDict
@@ -55,7 +56,7 @@ class MaskedSumTemplate:
         self,
         context: AbstractContext,
         use_amplitudes: bool = False,
-        tuning: Optional[_TuningDict] = None,
+        tuning: _TuningDict | None = None,
     ) -> None:
         self.context = context
         self.use_amplitudes = use_amplitudes
@@ -93,8 +94,8 @@ class MaskedSumTemplate:
     def instantiate(
         self,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, int],
-        allocator: Optional[accel.AbstractAllocator] = None,
+        shape: tuple[int, int],
+        allocator: accel.AbstractAllocator | None = None,
     ) -> "MaskedSum":
         return MaskedSum(self, command_queue, shape, allocator)
 
@@ -122,8 +123,8 @@ class MaskedSum(accel.Operation):
         self,
         template: MaskedSumTemplate,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, int],
-        allocator: Optional[accel.AbstractAllocator] = None,
+        shape: tuple[int, int],
+        allocator: accel.AbstractAllocator | None = None,
     ) -> None:
         super().__init__(command_queue, allocator)
         self.template = template

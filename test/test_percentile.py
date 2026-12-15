@@ -16,7 +16,7 @@
 
 """Tests for :mod:`katsdpsigproc.percentile`."""
 
-from typing import Optional, Tuple, cast
+from typing import cast
 
 import numpy as np
 import pytest
@@ -49,7 +49,7 @@ class TestPercentile5:
         R: int,
         C: int,
         is_amplitude: bool,
-        column_range: Optional[Tuple[int, int]],
+        column_range: tuple[int, int] | None,
         context: AbstractContext,
         command_queue: AbstractCommandQueue,
     ) -> None:

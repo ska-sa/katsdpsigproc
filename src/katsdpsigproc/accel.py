@@ -31,6 +31,7 @@ have_opencl : bool
     True if PyOpenCL could be imported (does not guarantee any OpenCL devices)
 """
 
+import importlib.resources
 import io
 import itertools
 import os
@@ -38,22 +39,13 @@ import re
 import sys
 from abc import ABC, abstractmethod
 from collections import OrderedDict
+from collections.abc import Callable, Iterable, Mapping, MutableMapping, Sequence
 from typing import (
     TYPE_CHECKING,
     Any,
-    Callable,
-    Dict,
     Generic,
-    Iterable,
-    List,
-    Mapping,
-    MutableMapping,
-    Optional,
-    Sequence,
-    Set,
-    Tuple,
+    TypeAlias,
     TypeVar,
-    Union,
     cast,
     overload,
 )
@@ -67,11 +59,6 @@ except ImportError:
 import mako.lexer
 from mako.lookup import TemplateLookup
 from mako.template import Template
-
-if sys.version_info >= (3, 9):
-    import importlib.resources as importlib_resources
-else:
-    import importlib_resources
 
 from .abc import (
     AbstractCommandQueue,
@@ -100,7 +87,7 @@ if TYPE_CHECKING:
     import graphviz
 
 
-_Slice = Union[int, slice, None, Tuple[Union[int, slice, None], ...]]
+_Slice: TypeAlias = int | slice | None | tuple[int | slice | None, ...]
 _B = TypeVar("_B")  # buffer type
 _RB = TypeVar("_RB")  # raw buffer type
 _RS = TypeVar("_RS")  # raw buffer for SVM
@@ -153,8 +140,8 @@ class LinenoLexer(mako.lexer.Lexer):
         return "".join(out)
 
 
-def _make_lookup(extra_dirs: List[Union[str, os.PathLike]]) -> TemplateLookup:
-    dirs = extra_dirs + [importlib_resources.files("katsdpsigproc")]
+def _make_lookup(extra_dirs: list[str | os.PathLike]) -> TemplateLookup:
+    dirs = extra_dirs + [importlib.resources.files("katsdpsigproc")]
     return TemplateLookup(dirs, lexer_cls=LinenoLexer, strict_undefined=True)
 
 
@@ -165,10 +152,10 @@ _lookup = _make_lookup([])
 def build(
     context: AbstractContext,
     name: str,
-    render_kws: Optional[Mapping[str, Any]] = None,
-    extra_dirs: Optional[List[Union[str, os.PathLike]]] = None,
-    extra_flags: Optional[List[str]] = None,
-    source: Optional[str] = None,
+    render_kws: Mapping[str, Any] | None = None,
+    extra_dirs: list[str | os.PathLike] | None = None,
+    extra_flags: list[str] | None = None,
+    source: str | None = None,
 ) -> AbstractProgram:
     """Build a source module from a mako template.
 
@@ -208,9 +195,9 @@ def build(
     return context.compile(rendered_source, extra_flags)
 
 
-def all_devices() -> List[AbstractDevice]:
+def all_devices() -> list[AbstractDevice]:
     """Return a list of all discovered devices."""
-    devices: List[AbstractDevice] = []
+    devices: list[AbstractDevice] = []
     if have_cuda:
         pycuda.driver.init()
         devices.extend(cuda.Device.get_devices())
@@ -220,7 +207,7 @@ def all_devices() -> List[AbstractDevice]:
 
 
 def candidate_devices(
-    device_filter: Optional[Callable[[AbstractDevice], bool]] = None,
+    device_filter: Callable[[AbstractDevice], bool] | None = None,
 ) -> Sequence[AbstractDevice]:
     """Get devices that are considered for :func:`create_some_context`.
 
@@ -230,7 +217,7 @@ def candidate_devices(
     out of range, raises :exc:`RuntimeError`.
     """
 
-    def parse_id(envar: str) -> Optional[int]:
+    def parse_id(envar: str) -> int | None:
         if envar in os.environ:
             try:
                 num = int(os.environ[envar])
@@ -240,7 +227,7 @@ def candidate_devices(
                 pass
         return None
 
-    def parse_id_list(envar: str, max_parts: int) -> Optional[List[int]]:
+    def parse_id_list(envar: str, max_parts: int) -> list[int] | None:
         """Split an environment variable of the form a[:b[:c...]] into its components.
 
         If the variable is not validly formatted, returns `None`.
@@ -261,9 +248,9 @@ def candidate_devices(
                 pass
         return None
 
-    cuda_id: Optional[int] = None
-    opencl_id: Optional[List[int]] = None
-    device_id: Optional[int] = parse_id("KATSDPSIGPROC_DEVICE")
+    cuda_id: int | None = None
+    opencl_id: list[int] | None = None
+    device_id: int | None = parse_id("KATSDPSIGPROC_DEVICE")
     if device_id is None:
         cuda_id = parse_id("CUDA_DEVICE")
         if cuda_id is None:
@@ -272,7 +259,7 @@ def candidate_devices(
 
     cuda_devices: Sequence[cuda.Device] = []
     opencl_devices: Sequence[Sequence[opencl.Device]] = []
-    devices: List[AbstractDevice] = []
+    devices: list[AbstractDevice] = []
     if have_cuda:
         pycuda.driver.init()
         cuda_devices = cuda.Device.get_devices()
@@ -301,7 +288,7 @@ def candidate_devices(
 
 def create_some_context(
     interactive: bool = True,
-    device_filter: Optional[Callable[[AbstractDevice], bool]] = None,
+    device_filter: Callable[[AbstractDevice], bool] | None = None,
 ) -> AbstractContext:
     """Create a single-device context, selecting a device automatically.
 
@@ -395,14 +382,14 @@ class HostArray(np.ndarray):
         efficient copies to and from this context.
     """
 
-    _owner: Optional[np.ndarray]
+    _owner: np.ndarray | None
 
     def __new__(
         cls,
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype: DTypeLike,
-        padded_shape: Optional[Tuple[int, ...]] = None,
-        context: Optional[AbstractContext] = None,
+        padded_shape: tuple[int, ...] | None = None,
+        context: AbstractContext | None = None,
     ):
         if padded_shape is None:
             padded_shape = shape
@@ -435,10 +422,10 @@ class HostArray(np.ndarray):
 
     @overload
     @classmethod
-    def padded_view(cls, obj: np.ndarray) -> Optional[np.ndarray]: ...
+    def padded_view(cls, obj: np.ndarray) -> np.ndarray | None: ...
 
     @classmethod
-    def padded_view(cls, obj: np.ndarray) -> Optional[np.ndarray]:
+    def padded_view(cls, obj: np.ndarray) -> np.ndarray | None:
         """Retrieve the view of the full memory without padding.
 
         Returns `None` if `cls.safe(obj)` is `False`.
@@ -448,12 +435,12 @@ class HostArray(np.ndarray):
         except AttributeError:
             return None
 
-    def __array_finalize__(self, obj: Optional[np.ndarray]) -> None:
+    def __array_finalize__(self, obj: np.ndarray | None) -> None:
         if obj is not None:
             # View casting or created from a template: we cannot vouch for it.
             self._owner = None
             if isinstance(obj, HostArray):
-                self.padded_shape: Tuple[int, ...] = obj.padded_shape
+                self.padded_shape: tuple[int, ...] = obj.padded_shape
             else:
                 self.padded_shape = self.shape
 
@@ -486,9 +473,9 @@ class DeviceArray:
     def __init__(
         self,
         context: AbstractContext,
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype: DTypeLike,
-        padded_shape: Optional[Tuple[int, ...]] = None,
+        padded_shape: tuple[int, ...] | None = None,
         raw: Any = None,
     ) -> None:
         if padded_shape is None:
@@ -502,7 +489,7 @@ class DeviceArray:
         self.buffer = context.allocate(padded_shape, dtype, raw)
 
     @property
-    def shape(self) -> Tuple[int, ...]:
+    def shape(self) -> tuple[int, ...]:
         return self._shape
 
     @property
@@ -515,7 +502,7 @@ class DeviceArray:
         return len(self.shape)
 
     @property
-    def strides(self) -> Tuple[int, ...]:
+    def strides(self) -> tuple[int, ...]:
         """Return strides, as in numpy."""
         ans = [self.dtype.itemsize]
         for i in range(len(self.padded_shape) - 1, 0, -1):
@@ -563,9 +550,7 @@ class DeviceArray:
         ary = self.asarray_like(ary)
         command_queue.enqueue_write_buffer(self.buffer, self._contiguous(ary))
 
-    def get(
-        self, command_queue: AbstractCommandQueue, ary: Optional[np.ndarray] = None
-    ) -> np.ndarray:
+    def get(self, command_queue: AbstractCommandQueue, ary: np.ndarray | None = None) -> np.ndarray:
         """Copy synchronously from self to `ary`.
 
         If `ary` is None, or if it is not suitable as a target, the copy is to
@@ -583,7 +568,7 @@ class DeviceArray:
         command_queue.enqueue_write_buffer(self.buffer, self._contiguous(ary), blocking=False)
 
     def get_async(
-        self, command_queue: AbstractCommandQueue, ary: Optional[np.ndarray] = None
+        self, command_queue: AbstractCommandQueue, ary: np.ndarray | None = None
     ) -> np.ndarray:
         """Copy asynchronously from self to `ary` (see :meth:`get`)."""
         if ary is None or not self._copyable(ary):
@@ -594,8 +579,8 @@ class DeviceArray:
 
     @classmethod
     def _canonical_slice(
-        cls, region: _Slice, shape: Tuple[int, ...], strides: Tuple[int, ...]
-    ) -> Tuple[int, Tuple[int, ...], Tuple[int, ...]]:
+        cls, region: _Slice, shape: tuple[int, ...], strides: tuple[int, ...]
+    ) -> tuple[int, tuple[int, ...], tuple[int, ...]]:
         """Transform a slice selection into a form that is easier to consume internally.
 
         See :meth:`copy_region` for a description of what slice
@@ -622,7 +607,7 @@ class DeviceArray:
             length 1 may have a stride of 0.
         """
         origin = 0
-        copy_shape: List[int] = []
+        copy_shape: list[int] = []
         copy_strides = []
         axis = 0
         if not isinstance(region, tuple):
@@ -663,7 +648,7 @@ class DeviceArray:
     @classmethod
     def _region_transfer_params(
         cls, src: Any, dest: Any, src_region: _Slice, dest_region: _Slice
-    ) -> Tuple[int, int, Tuple[int, ...], Tuple[int, ...], Tuple[int, ...]]:
+    ) -> tuple[int, int, tuple[int, ...], tuple[int, ...], tuple[int, ...]]:
         """Compute offsets, strides and shape for a copy.
 
         Where possible, the dimension of the copy is reduced by exploiting
@@ -739,9 +724,9 @@ class DeviceArray:
         buffer2: Any,
         origin1: int,
         origin2: int,
-        shape: Tuple[int, ...],
-        strides1: Tuple[int, ...],
-        strides2: Tuple[int, ...],
+        shape: tuple[int, ...],
+        strides1: tuple[int, ...],
+        strides2: tuple[int, ...],
         **kwargs,
     ) -> None:
         """Wrap the command-queue's copy and handle high dimensions by looping."""
@@ -962,9 +947,9 @@ class SVMArray(HostArray, DeviceArray):
     def __new__(
         cls,
         context: AbstractContext,
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype: DTypeLike,
-        padded_shape: Optional[Tuple[int, ...]] = None,
+        padded_shape: tuple[int, ...] | None = None,
         raw: Any = None,
     ) -> "SVMArray":
         if padded_shape is None:
@@ -1010,9 +995,7 @@ class SVMArray(HostArray, DeviceArray):
         command_queue.finish()
         self[...] = ary
 
-    def get(
-        self, command_queue: AbstractCommandQueue, ary: Optional[np.ndarray] = None
-    ) -> np.ndarray:
+    def get(self, command_queue: AbstractCommandQueue, ary: np.ndarray | None = None) -> np.ndarray:
         """Copy synchronously copy from self to `ary`.
 
         If `ary` is None, or if it is not suitable as a target, the copy is to
@@ -1036,7 +1019,7 @@ class SVMArray(HostArray, DeviceArray):
         self.set(command_queue, ary)
 
     def get_async(
-        self, command_queue: AbstractCommandQueue, ary: Optional[np.ndarray] = None
+        self, command_queue: AbstractCommandQueue, ary: np.ndarray | None = None
     ) -> np.ndarray:
         """Copy asynchronously from self to `ary` (see `get`).
 
@@ -1078,10 +1061,10 @@ class AbstractAllocator(ABC, Generic[_RB]):
     @abstractmethod
     def allocate(
         self,
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype: DTypeLike,
-        padded_shape: Optional[Tuple[int, ...]] = None,
-        raw: Optional[_RB] = None,
+        padded_shape: tuple[int, ...] | None = None,
+        raw: _RB | None = None,
     ) -> DeviceArray:
         pass
 
@@ -1098,10 +1081,10 @@ class DeviceAllocator(Generic[_B, _RB, _RS, _D, _P, _Q, _TQ], AbstractAllocator[
 
     def allocate(
         self,
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype: DTypeLike,
-        padded_shape: Optional[Tuple[int, ...]] = None,
-        raw: Optional[_RB] = None,
+        padded_shape: tuple[int, ...] | None = None,
+        raw: _RB | None = None,
     ) -> DeviceArray:
         return DeviceArray(self.context, shape, dtype, padded_shape, raw)
 
@@ -1117,10 +1100,10 @@ class SVMAllocator(Generic[_B, _RB, _RS, _D, _P, _Q, _TQ], AbstractAllocator[_RS
 
     def allocate(
         self,
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype: DTypeLike,
-        padded_shape: Optional[Tuple[int, ...]] = None,
-        raw: Optional[_RS] = None,
+        padded_shape: tuple[int, ...] | None = None,
+        raw: _RS | None = None,
     ) -> SVMArray:
         return SVMArray(self.context, shape, dtype, padded_shape, raw)
 
@@ -1179,10 +1162,10 @@ class Dimension:
     def __init__(
         self,
         size: int,
-        min_padded_round: Optional[int] = None,
-        min_padded_size: Optional[int] = None,
+        min_padded_round: int | None = None,
+        min_padded_size: int | None = None,
         alignment: int = 1,
-        align_dtype: Optional[DTypeLike] = None,
+        align_dtype: DTypeLike | None = None,
         exact: bool = False,
     ) -> None:
         if min_padded_size is None:
@@ -1196,7 +1179,7 @@ class Dimension:
         if min_padded_size < size:
             raise ValueError("padded size is less than size")
 
-        self._parent: Optional[Dimension] = None
+        self._parent: Dimension | None = None
         self._size = size
         self._min_padded_size = min_padded_size
         self._alignment = alignment
@@ -1346,7 +1329,7 @@ class IOSlotBase(ABC):
     def _allocate(
         self,
         allocator: AbstractAllocator[_RB],
-        raw: Optional[_RB] = None,
+        raw: _RB | None = None,
         *,
         bind: bool,
     ) -> Any:
@@ -1355,7 +1338,7 @@ class IOSlotBase(ABC):
     def allocate(
         self,
         allocator: AbstractAllocator[_RB],
-        raw: Optional[_RB] = None,
+        raw: _RB | None = None,
         *,
         bind: bool = True,
     ) -> Any:
@@ -1412,20 +1395,20 @@ class IOSlot(IOSlotBase):
     """
 
     @classmethod
-    def _make_dimension(cls, dimension: Union[Dimension, int]) -> Dimension:
+    def _make_dimension(cls, dimension: Dimension | int) -> Dimension:
         if isinstance(dimension, Dimension):
             return dimension
         else:
             return Dimension(dimension)
 
-    def __init__(self, dimensions: Tuple[Union[Dimension, int], ...], dtype: DTypeLike) -> None:
+    def __init__(self, dimensions: tuple[Dimension | int, ...], dtype: DTypeLike) -> None:
         super().__init__()
         self.dimensions = tuple([self._make_dimension(x) for x in dimensions])
         self.shape = tuple([x.size for x in self.dimensions])
         if len(self.dimensions) > 1:
             self.dimensions[-1].add_align_dtype(dtype)
         self.dtype: np.dtype = np.dtype(dtype)
-        self.buffer: Optional[DeviceArray] = None
+        self.buffer: DeviceArray | None = None
 
     def is_bound(self) -> bool:
         return self.buffer is not None
@@ -1457,7 +1440,7 @@ class IOSlot(IOSlotBase):
             if padded_size != dimension.required_padded_size():
                 raise ValueError("padded size does not match")
 
-    def _bind(self, buffer: Optional[DeviceArray]) -> None:
+    def _bind(self, buffer: DeviceArray | None) -> None:
         """Variant of :meth:`bind` that does not check whether this is a root slot."""
         if buffer is not None:
             self.validate(buffer)
@@ -1465,7 +1448,7 @@ class IOSlot(IOSlotBase):
         for dimension in self.dimensions:
             dimension.freeze()
 
-    def bind(self, buffer: Optional[DeviceArray]) -> None:
+    def bind(self, buffer: DeviceArray | None) -> None:
         """Set the internal buffer reference.
 
         Always use this function rather than writing it directly.
@@ -1485,7 +1468,7 @@ class IOSlot(IOSlotBase):
         self.check_root()
         self._bind(buffer)
 
-    def required_padded_shape(self) -> Tuple[int, ...]:
+    def required_padded_shape(self) -> tuple[int, ...]:
         """Return padded shape required to satisfy only this slot."""
         return tuple(x.required_padded_size() for x in self.dimensions)
 
@@ -1495,7 +1478,7 @@ class IOSlot(IOSlotBase):
     def _allocate(
         self,
         allocator: AbstractAllocator[_RB],
-        raw: Optional[_RB] = None,
+        raw: _RB | None = None,
         *,
         bind: bool = True,
     ) -> DeviceArray:
@@ -1510,7 +1493,7 @@ class IOSlot(IOSlotBase):
     def allocate(
         self,
         allocator: AbstractAllocator[_RB],
-        raw: Optional[_RB] = None,
+        raw: _RB | None = None,
         *,
         bind: bool = True,
     ) -> DeviceArray:
@@ -1564,7 +1547,7 @@ class CompoundIOSlot(IOSlot):
         for child in self.children:
             child.is_root = False
 
-    def _bind(self, buffer: Optional[DeviceArray]) -> None:
+    def _bind(self, buffer: DeviceArray | None) -> None:
         super()._bind(buffer)
         for child in self.children:
             child._bind(buffer)
@@ -1590,7 +1573,7 @@ class AliasIOSlot(IOSlotBase):
     def __init__(self, children: Iterable[IOSlotBase]) -> None:
         super().__init__()
         self.children = list(children)
-        self.raw: Optional[Any] = None
+        self.raw: Any | None = None
         if not len(self.children):
             raise ValueError("empty child list")
         for child in self.children:
@@ -1611,7 +1594,7 @@ class AliasIOSlot(IOSlotBase):
     def _allocate(
         self,
         allocator: AbstractAllocator[_RB],
-        raw: Optional[_RB] = None,
+        raw: _RB | None = None,
         *,
         bind: bool = True,
     ) -> _RB:
@@ -1668,15 +1651,15 @@ class Operation(ABC):
     def __init__(
         self,
         command_queue: AbstractCommandQueue,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> None:
         if allocator is None:
             allocator = DeviceAllocator(command_queue.context)
         elif allocator.context is not None:
             if allocator.context is not command_queue.context:
                 raise ValueError("command_queue and allocator have different contexts")
-        self.slots: Dict[str, IOSlotBase] = {}
-        self.hidden_slots: Dict[str, IOSlotBase] = {}
+        self.slots: dict[str, IOSlotBase] = {}
+        self.hidden_slots: dict[str, IOSlotBase] = {}
         self.command_queue = command_queue
         self.is_root = True
         self.allocator = allocator
@@ -1801,10 +1784,10 @@ class OperationSequence(Operation):
     def __init__(
         self,
         command_queue: AbstractCommandQueue,
-        operations: Iterable[Tuple[str, Operation]],
-        compounds: Optional[Mapping[str, Iterable[str]]] = None,
-        aliases: Optional[Mapping[str, Iterable[str]]] = None,
-        allocator: Optional[AbstractAllocator] = None,
+        operations: Iterable[tuple[str, Operation]],
+        compounds: Mapping[str, Iterable[str]] | None = None,
+        aliases: Mapping[str, Iterable[str]] | None = None,
+        allocator: AbstractAllocator | None = None,
     ) -> None:
         super().__init__(command_queue, allocator)
         self.operations = OrderedDict(operations)
@@ -1831,9 +1814,9 @@ class OperationSequence(Operation):
         for operation in self.operations.values():
             operation.is_root = False
 
-    def _extract_slots(self, names: Iterable[str], add_to_hidden: bool) -> List[IOSlotBase]:
+    def _extract_slots(self, names: Iterable[str], add_to_hidden: bool) -> list[IOSlotBase]:
         """Remove and return the slots with the given names."""
-        ans: List[IOSlotBase] = []
+        ans: list[IOSlotBase] = []
         for name in names:
             try:
                 ans.append(self.slots[name])
@@ -1874,10 +1857,10 @@ def _slot_label(slot: IOSlotBase, name: str, hide_detail: bool) -> str:
 def _visualize_operation(
     g: "graphviz.Graph",
     operation: Operation,
-    path: Tuple[str, ...],
+    path: tuple[str, ...],
     slot_map: MutableMapping[IOSlotBase, str],
-    no_detail_slots: Set[IOSlotBase],
-    edges: Set[Tuple[IOSlotBase, IOSlotBase]],
+    no_detail_slots: set[IOSlotBase],
+    edges: set[tuple[IOSlotBase, IOSlotBase]],
 ) -> None:
     """Recursive implementation of :func:`visualize_operation`.
 
@@ -1968,8 +1951,8 @@ def visualize_operation(operation: Operation, filename: str) -> None:
 
     g = Graph()
     g.attr("graph", clusterrank="local", ranksep="3", compound="yes")
-    slot_map: Dict[IOSlotBase, str] = {}
-    edges: Set[Tuple[IOSlotBase, IOSlotBase]] = set()
+    slot_map: dict[IOSlotBase, str] = {}
+    edges: set[tuple[IOSlotBase, IOSlotBase]] = set()
     _visualize_operation(g, operation, ("root",), slot_map, set(), edges)
     for a, b in edges:
         g.edge(slot_map[a], slot_map[b])

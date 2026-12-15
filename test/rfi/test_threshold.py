@@ -17,7 +17,6 @@
 """Tests for RFI thresholding algorithms."""
 
 from abc import ABC, abstractmethod
-from typing import Type
 
 import numpy as np
 import pytest
@@ -49,7 +48,7 @@ def test_ThresholdSumHost() -> None:
     check_host_class(host.ThresholdSumHost, 11.0)
 
 
-def check_host_class(cls: Type[host.AbstractThresholdHost], n_sigma: float) -> None:
+def check_host_class(cls: type[host.AbstractThresholdHost], n_sigma: float) -> None:
     global _deviations, _spikes
     threshold = cls(n_sigma)
     noise = np.repeat(10.0, _deviations.shape[1]).astype(np.float32)

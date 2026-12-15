@@ -19,8 +19,9 @@
 import asyncio
 import collections
 import logging
+from collections.abc import Awaitable, Iterable
 from types import TracebackType
-from typing import Awaitable, Deque, Generic, Iterable, List, Optional, Type, TypeVar
+from typing import Generic, TypeVar
 
 from .abc import AbstractEvent
 
@@ -29,7 +30,7 @@ _logger = logging.getLogger(__name__)
 
 
 async def wait_until(
-    future: Awaitable[_T], when: float, loop: Optional[asyncio.AbstractEventLoop] = None
+    future: Awaitable[_T], when: float, loop: asyncio.AbstractEventLoop | None = None
 ) -> _T:
     """Like :func:`asyncio.wait_for`, but with an absolute timeout."""
 
@@ -57,11 +58,11 @@ async def wait_until(
 
 
 async def async_wait_for_events(
-    events: Iterable[AbstractEvent], loop: Optional[asyncio.AbstractEventLoop] = None
+    events: Iterable[AbstractEvent], loop: asyncio.AbstractEventLoop | None = None
 ) -> None:
     """Coroutine that waits for a list of device events."""
 
-    def wait_for_events(events: List[AbstractEvent]) -> None:
+    def wait_for_events(events: list[AbstractEvent]) -> None:
         for event in events:
             event.wait()
         # Remove references to events before the future is resolved. This
@@ -104,8 +105,8 @@ class ResourceAllocation(Generic[_T]):
 
     def __init__(
         self,
-        start: "asyncio.Future[List[AbstractEvent]]",
-        end: "asyncio.Future[List[AbstractEvent]]",
+        start: asyncio.Future[list[AbstractEvent]],
+        end: asyncio.Future[list[AbstractEvent]],
         value: _T,
         loop: asyncio.AbstractEventLoop,
     ) -> None:
@@ -114,7 +115,7 @@ class ResourceAllocation(Generic[_T]):
         self._loop = loop
         self.value = value
 
-    def wait(self) -> "asyncio.Future[List[AbstractEvent]]":
+    def wait(self) -> asyncio.Future[list[AbstractEvent]]:
         """Return a future that will be set to a list of device events to waited for."""
         return self._start
 
@@ -126,7 +127,7 @@ class ResourceAllocation(Generic[_T]):
         events = await self._start
         await async_wait_for_events(events, loop=self._loop)
 
-    def ready(self, events: Optional[List[AbstractEvent]] = None) -> None:
+    def ready(self, events: list[AbstractEvent] | None = None) -> None:
         """Indicate that we are done with the resource, and that subsequent acquirers may use it.
 
         Note that even if the caller decides that it doesn't need to use the
@@ -146,9 +147,9 @@ class ResourceAllocation(Generic[_T]):
 
     def __exit__(
         self,
-        exc_type: Optional[Type[BaseException]],
-        exc_value: Optional[BaseException],
-        exc_tb: Optional[TracebackType],
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        exc_tb: TracebackType | None,
     ) -> None:
         if not self._end.done():
             if exc_value is not None:
@@ -186,11 +187,11 @@ class Resource(Generic[_T]):
         Underlying resource passed to the constructor
     """
 
-    def __init__(self, value: _T, loop: Optional[asyncio.AbstractEventLoop] = None) -> None:
+    def __init__(self, value: _T, loop: asyncio.AbstractEventLoop | None = None) -> None:
         if loop is None:
             loop = asyncio.get_event_loop()
         self._loop = loop
-        self._future: asyncio.Future[List[AbstractEvent]] = asyncio.Future(loop=loop)
+        self._future: asyncio.Future[list[AbstractEvent]] = asyncio.Future(loop=loop)
         self._future.set_result([])
         self.value = value
 
@@ -212,7 +213,7 @@ class JobQueue:
     """Maintain a list of in-flight asynchronous jobs."""
 
     def __init__(self) -> None:
-        self._jobs: Deque[asyncio.Future] = collections.deque()
+        self._jobs: collections.deque[asyncio.Future] = collections.deque()
 
     def add(self, job: Awaitable) -> None:
         """Append a job to the list.

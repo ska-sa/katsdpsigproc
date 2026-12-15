@@ -7,7 +7,8 @@ pytest instead.
 import functools
 import inspect
 import sys
-from typing import Awaitable, Callable, Optional, Tuple, TypeVar
+from collections.abc import Awaitable, Callable
+from typing import TypeVar
 from unittest import mock
 
 from decorator import decorator
@@ -18,12 +19,12 @@ from katsdpsigproc.abc import AbstractCommandQueue, AbstractContext
 
 _T = TypeVar("_T")
 _F = TypeVar("_F", bound=Callable)
-_test_context: Optional[AbstractContext] = None
-_test_command_queue: Optional[AbstractCommandQueue] = None
+_test_context: AbstractContext | None = None
+_test_command_queue: AbstractCommandQueue | None = None
 _test_initialized = False
 
 
-def _prepare_device_test() -> Tuple[AbstractContext, AbstractCommandQueue]:
+def _prepare_device_test() -> tuple[AbstractContext, AbstractCommandQueue]:
     from nose.plugins.skip import SkipTest
 
     global _test_initialized, _test_context, _test_command_queue

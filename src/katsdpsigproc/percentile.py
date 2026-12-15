@@ -17,7 +17,8 @@
 """Perform on-device percentile calculation of 2D arrays."""
 # see scripts/percentiletest.py for an example
 
-from typing import Any, Callable, Mapping, Optional, Tuple, cast
+from collections.abc import Callable, Mapping
+from typing import Any, cast
 
 import numpy as np
 from typing_extensions import TypedDict
@@ -62,7 +63,7 @@ class Percentile5Template:
         context: AbstractContext,
         max_columns: int,
         is_amplitude: bool = True,
-        tuning: Optional[_TuningDict] = None,
+        tuning: _TuningDict | None = None,
     ) -> None:
         self.context = context
         self.max_columns = max_columns
@@ -123,9 +124,9 @@ class Percentile5Template:
     def instantiate(
         self,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, int],
-        column_range: Optional[Tuple[int, int]] = None,
-        allocator: Optional[accel.AbstractAllocator] = None,
+        shape: tuple[int, int],
+        column_range: tuple[int, int] | None = None,
+        allocator: accel.AbstractAllocator | None = None,
     ) -> "Percentile5":
         return Percentile5(self, command_queue, shape, column_range, allocator)
 
@@ -167,9 +168,9 @@ class Percentile5(accel.Operation):
         self,
         template: Percentile5Template,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, int],
-        column_range: Optional[Tuple[int, int]],
-        allocator: Optional[accel.AbstractAllocator] = None,
+        shape: tuple[int, int],
+        column_range: tuple[int, int] | None,
+        allocator: accel.AbstractAllocator | None = None,
     ) -> None:
         super().__init__(command_queue, allocator)
         if column_range is None:

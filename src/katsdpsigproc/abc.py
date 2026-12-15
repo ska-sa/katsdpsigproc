@@ -17,8 +17,9 @@
 """Abstract base classes for :mod:`.opencl` and :mod:`.cuda`."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from types import TracebackType
-from typing import Any, Generic, List, Optional, Sequence, Tuple, Type, TypeVar
+from typing import Any, Generic, TypeVar
 
 import numpy as np
 
@@ -157,12 +158,12 @@ class AbstractDevice(ABC, Generic[_C]):
 
     @classmethod
     @abstractmethod
-    def get_devices(cls: Type[_D]) -> Sequence[_D]:
+    def get_devices(cls: type[_D]) -> Sequence[_D]:
         """Return a list of all devices on all platforms."""
 
     @classmethod
     @abstractmethod
-    def get_devices_by_platform(cls: Type[_D]) -> Sequence[Sequence[_D]]:
+    def get_devices_by_platform(cls: type[_D]) -> Sequence[Sequence[_D]]:
         """Return a list of all devices, with a sub-list per platform."""
 
 
@@ -175,7 +176,7 @@ class AbstractContext(ABC, Generic[_B, _RB, _RS, _D, _P, _Q, _TQ]):
         """Return the device associated with the context (or the first device, if multiple)."""
 
     @abstractmethod
-    def compile(self, source: str, extra_flags: Optional[List[str]] = None) -> AbstractProgram:
+    def compile(self, source: str, extra_flags: list[str] | None = None) -> AbstractProgram:
         """Build a program object from source.
 
         Parameters
@@ -191,7 +192,7 @@ class AbstractContext(ABC, Generic[_B, _RB, _RS, _D, _P, _Q, _TQ]):
         """Create an untyped buffer on the device."""
 
     @abstractmethod
-    def allocate(self, shape: Tuple[int, ...], dtype: DTypeLike, raw: Optional[_RB] = None) -> _B:
+    def allocate(self, shape: tuple[int, ...], dtype: DTypeLike, raw: _RB | None = None) -> _B:
         """Create a typed buffer on the device.
 
         Parameters
@@ -205,7 +206,7 @@ class AbstractContext(ABC, Generic[_B, _RB, _RS, _D, _P, _Q, _TQ]):
         """
 
     @abstractmethod
-    def allocate_pinned(self, shape: Tuple[int, ...], dtype: DTypeLike) -> np.ndarray:
+    def allocate_pinned(self, shape: tuple[int, ...], dtype: DTypeLike) -> np.ndarray:
         """Create a buffer in host memory that can be efficiently copied to and from the device.
 
         Parameters
@@ -222,7 +223,7 @@ class AbstractContext(ABC, Generic[_B, _RB, _RS, _D, _P, _Q, _TQ]):
 
     @abstractmethod
     def allocate_svm(
-        self, shape: Tuple[int, ...], dtype: DTypeLike, raw: Optional[_RS] = None
+        self, shape: tuple[int, ...], dtype: DTypeLike, raw: _RS | None = None
     ) -> np.ndarray:
         """Allocate shared virtual memory."""
 
@@ -254,9 +255,9 @@ class AbstractContext(ABC, Generic[_B, _RB, _RS, _D, _P, _Q, _TQ]):
     @abstractmethod
     def __exit__(
         self,
-        exc_type: Optional[Type[BaseException]],
-        exc_val: Optional[BaseException],
-        exc_tb: Optional[TracebackType],
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
     ) -> None:
         pass
 
@@ -424,8 +425,8 @@ class AbstractCommandQueue(ABC, Generic[_B, _C, _E, _K]):
         self,
         kernel: _K,
         args: Sequence[Any],
-        global_size: Tuple[int, ...],
-        local_size: Tuple[int, ...],
+        global_size: tuple[int, ...],
+        local_size: tuple[int, ...],
     ) -> None:
         """Enqueue a kernel to the command queue.
 

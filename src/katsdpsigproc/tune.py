@@ -49,14 +49,9 @@ import os
 import os.path
 import sqlite3
 import time
+from collections.abc import Callable, Mapping, Sequence
 from typing import (
     Any,
-    Callable,
-    Dict,
-    Mapping,
-    Optional,
-    Sequence,
-    Type,
     TypeVar,
     cast,
 )
@@ -86,7 +81,7 @@ class _TuningFunc(Protocol):
     def __name__(self) -> str: ...
 
     def __call__(
-        self, __cls: Type, __context: AbstractContext, *args: Any, **kwargs: Any
+        self, __cls: type, __context: AbstractContext, *args: Any, **kwargs: Any
     ) -> Mapping[str, Any]: ...
 
 
@@ -104,7 +99,7 @@ def adapt_value(value: Any) -> Any:
     return value
 
 
-def _db_keys(fn: _TuningFunc, args: Sequence, kwargs: Mapping) -> Dict[str, Any]:
+def _db_keys(fn: _TuningFunc, args: Sequence, kwargs: Mapping) -> dict[str, Any]:
     """Use the arguments passed to an autotuning function to generate a database key.
 
     .. seealso::
@@ -128,9 +123,7 @@ def _db_keys(fn: _TuningFunc, args: Sequence, kwargs: Mapping) -> Dict[str, Any]
     return keys
 
 
-def _query(
-    conn: sqlite3.Connection, tablename: str, keys: Mapping[str, Any]
-) -> Optional[sqlite3.Row]:
+def _query(conn: sqlite3.Connection, tablename: str, keys: Mapping[str, Any]) -> sqlite3.Row | None:
     query = f"SELECT * FROM {tablename}"
     query_args = []
     first = True
@@ -150,7 +143,7 @@ def _query(
 
 def _fetch(
     conn: sqlite3.Connection, tablename: str, keys: Mapping[str, Any]
-) -> Optional[Mapping[str, Any]]:
+) -> Mapping[str, Any] | None:
     """Fetch a cached record from the database.
 
     If the KATSDPSIGPROC_TUNE_MATCH environment variable is set to "nearest", and
@@ -352,9 +345,9 @@ def make_measure(queue: AbstractTuningCommandQueue, function: Callable[[], None]
 
 
 def autotune(
-    generate: Callable[..., Optional[_ScoreFunc]],
+    generate: Callable[..., _ScoreFunc | None],
     time_limit: float = 0.1,
-    threads: Optional[int] = None,
+    threads: int | None = None,
     **kwargs: Any,
 ) -> Mapping[str, Any]:
     """Run a number of tuning experiments and find the optimal combination of parameters.
@@ -393,9 +386,9 @@ def autotune(
         if the Cartesian product is empty
     """
     opts = itertools.product(*kwargs.values())
-    best: Optional[Mapping[str, Any]] = None
-    best_score: Optional[float] = None
-    exc: Optional[Exception] = None
+    best: Mapping[str, Any] | None = None
+    best_score: float | None = None
+    exc: Exception | None = None
     if threads is None:
         try:
             threads = multiprocessing.cpu_count()

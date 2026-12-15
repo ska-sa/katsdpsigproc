@@ -16,7 +16,8 @@
 
 """Fill device array with a constant value."""
 
-from typing import Any, Callable, Mapping, Optional, Tuple
+from collections.abc import Callable, Mapping
+from typing import Any
 
 import numpy as np
 
@@ -57,7 +58,7 @@ class FillTemplate:
         context: AbstractContext,
         dtype: DTypeLike,
         ctype: str,
-        tuning: Optional[Mapping[str, Any]] = None,
+        tuning: Mapping[str, Any] | None = None,
     ) -> None:
         self.context = context
         self.dtype: np.dtype = np.dtype(dtype)
@@ -84,8 +85,8 @@ class FillTemplate:
     def instantiate(
         self,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, ...],
-        allocator: Optional[accel.AbstractAllocator] = None,
+        shape: tuple[int, ...],
+        allocator: accel.AbstractAllocator | None = None,
     ) -> "Fill":
         return Fill(self, command_queue, shape, allocator)
 
@@ -114,8 +115,8 @@ class Fill(accel.Operation):
         self,
         template: FillTemplate,
         command_queue: AbstractCommandQueue,
-        shape: Tuple[int, ...],
-        allocator: Optional[accel.AbstractAllocator] = None,
+        shape: tuple[int, ...],
+        allocator: accel.AbstractAllocator | None = None,
     ) -> None:
         super().__init__(command_queue, allocator)
         self.template = template

@@ -18,7 +18,8 @@
 
 import sqlite3
 import threading
-from typing import Any, Generator, Mapping, NoReturn
+from collections.abc import Generator, Mapping
+from typing import Any, NoReturn
 from unittest import mock
 
 import pytest

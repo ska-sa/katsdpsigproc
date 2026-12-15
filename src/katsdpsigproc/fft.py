@@ -29,8 +29,9 @@ code for locating the library.
 
 import ctypes.util
 import threading
+from collections.abc import Callable
 from enum import Enum
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -250,12 +251,12 @@ class FftTemplate:
         self,
         context: AbstractContext,
         N: int,
-        shape: Tuple[int, ...],
+        shape: tuple[int, ...],
         dtype_src: DTypeLike,
         dtype_dest: DTypeLike,
-        padded_shape_src: Tuple[int, ...],
-        padded_shape_dest: Tuple[int, ...],
-        tuning: Optional[Dict[str, Any]] = None,
+        padded_shape_src: tuple[int, ...],
+        padded_shape_dest: tuple[int, ...],
+        tuning: dict[str, Any] | None = None,
     ) -> None:
         if not isinstance(context, cuda.Context):
             raise TypeError("Only CUDA contexts are supported")
@@ -373,7 +374,7 @@ class Fft(accel.Operation):
         template: FftTemplate,
         command_queue: AbstractCommandQueue,
         mode: FftMode,
-        allocator: Optional[AbstractAllocator] = None,
+        allocator: AbstractAllocator | None = None,
     ) -> None:
         if not isinstance(command_queue, cuda.CommandQueue):
             raise TypeError("Only CUDA command queues are supported")

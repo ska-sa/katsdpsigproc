@@ -19,8 +19,9 @@
 import os
 import shutil
 import tempfile
+from collections.abc import Callable
 from textwrap import dedent
-from typing import Any, Callable, Optional, Tuple, Type
+from typing import Any
 from unittest import mock
 
 import numpy as np
@@ -64,14 +65,14 @@ class TestLinenoLexer:
 
 
 class TestHostArray:
-    cls: Type[HostArray] = HostArray
+    cls: type[HostArray] = HostArray
 
     @pytest.fixture
     def factory(
         self,
-    ) -> Callable[[Tuple[int, ...], DTypeLike, Tuple[int, ...]], HostArray]:
+    ) -> Callable[[tuple[int, ...], DTypeLike, tuple[int, ...]], HostArray]:
         def allocate(
-            shape: Tuple[int, ...], dtype: DTypeLike, padded_shape: Tuple[int, ...]
+            shape: tuple[int, ...], dtype: DTypeLike, padded_shape: tuple[int, ...]
         ) -> HostArray:
             return self.cls(shape, dtype, padded_shape)
 
@@ -79,7 +80,7 @@ class TestHostArray:
 
     def test_safe(
         self,
-        factory: Callable[[Tuple[int, ...], DTypeLike, Tuple[int, ...]], HostArray],
+        factory: Callable[[tuple[int, ...], DTypeLike, tuple[int, ...]], HostArray],
     ) -> None:
         shape = (17, 13)
         padded_shape = (32, 16)
@@ -96,35 +97,35 @@ class TestHostArray:
 
 
 class TestDeviceArray:
-    cls: Type[DeviceArray] = DeviceArray
+    cls: type[DeviceArray] = DeviceArray
 
     @pytest.fixture
-    def shape(self) -> Tuple[int, ...]:
+    def shape(self) -> tuple[int, ...]:
         return (17, 13)
 
     @pytest.fixture
-    def padded_shape(self) -> Tuple[int, ...]:
+    def padded_shape(self) -> tuple[int, ...]:
         return (32, 16)
 
     @pytest.fixture
-    def strides(self) -> Tuple[int, ...]:
+    def strides(self) -> tuple[int, ...]:
         return (64, 4)
 
     @pytest.fixture
     def array(
         self,
         context: AbstractContext,
-        shape: Tuple[int, ...],
-        padded_shape: Tuple[int, ...],
+        shape: tuple[int, ...],
+        padded_shape: tuple[int, ...],
     ) -> DeviceArray:
         return self.cls(context=context, shape=shape, dtype=np.int32, padded_shape=padded_shape)
 
     def test_properties(
         self,
         array: DeviceArray,
-        shape: Tuple[int, ...],
-        padded_shape: Tuple[int, ...],
-        strides: Tuple[int, ...],
+        shape: tuple[int, ...],
+        padded_shape: tuple[int, ...],
+        strides: tuple[int, ...],
     ) -> None:
         assert array.shape == shape
         assert array.padded_shape == padded_shape
@@ -165,10 +166,10 @@ class TestDeviceArray:
         self,
         context: AbstractContext,
         command_queue: AbstractCommandQueue,
-        src_shape: Tuple[int, ...],
-        src_padded_shape: Optional[Tuple[int, ...]],
-        dest_shape: Tuple[int, ...],
-        dest_padded_shape: Optional[Tuple[int, ...]],
+        src_shape: tuple[int, ...],
+        src_padded_shape: tuple[int, ...] | None,
+        dest_shape: tuple[int, ...],
+        dest_padded_shape: tuple[int, ...] | None,
         src_region: accel._Slice,
         dest_region: accel._Slice,
     ) -> None:
@@ -356,8 +357,8 @@ class TestDeviceArray:
 
     def test_raw(
         self,
-        shape: Tuple[int, ...],
-        padded_shape: Tuple[int, ...],
+        shape: tuple[int, ...],
+        padded_shape: tuple[int, ...],
         context: AbstractContext,
     ) -> None:
         raw = self._allocate_raw(context, 2048)
@@ -400,9 +401,9 @@ class TestSVMArrayHost(TestHostArray):
     @pytest.fixture(name="factory")
     def factory_override(
         self, context: AbstractContext
-    ) -> Callable[[Tuple[int, ...], DTypeLike, Tuple[int, ...]], HostArray]:
+    ) -> Callable[[tuple[int, ...], DTypeLike, tuple[int, ...]], HostArray]:
         def allocate(
-            shape: Tuple[int, ...], dtype: DTypeLike, padded_shape: Tuple[int, ...]
+            shape: tuple[int, ...], dtype: DTypeLike, padded_shape: tuple[int, ...]
         ) -> HostArray:
             return self.cls(context, shape, dtype, padded_shape)
 
@@ -437,8 +438,8 @@ class TestSVMArray(TestDeviceArray):
     # Override the base class test, which does not work for SVMArray
     def test_raw(
         self,
-        shape: Tuple[int, ...],
-        padded_shape: Tuple[int, ...],
+        shape: tuple[int, ...],
+        padded_shape: tuple[int, ...],
         context: AbstractContext,
     ) -> None:
         raw = self._allocate_raw(context, 2048)
